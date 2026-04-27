@@ -105,7 +105,7 @@ class MedicineLibrary(Base):
     contraindication = Column(Text, default="")
     remark = Column(Text, default="")
 
-    class PhysicalExamRecord(Base):
+class PhysicalExamRecord(Base):
         __tablename__ = "physical_exam_records"
 
         id = Column(Integer, primary_key=True, index=True)

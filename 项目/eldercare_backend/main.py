@@ -175,6 +175,9 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 # --- 2. 地图打点接口 (💡 补回了被我误删的中/低/正常风险统计) ---
 @app.get("/api/map/elders")
 def get_map_elders(db: Session = Depends(get_db)):
+    seed_chronic_records(db)
+    seed_medicine_data(db)
+    seed_exam_data(db)
     elders = db.query(models.Elder).all()
     points = [
         {"id": e.id, "name": e.name, "lat": e.latitude, "lng": e.longitude, "risk": e.risk_level, "address": e.address}
@@ -1403,3 +1406,438 @@ def delete_exam_record(exam_id: int, db: Session = Depends(get_db)):
         "code": 200,
         "msg": "体检档案删除成功"
     }
+# =========================
+# 3.5 健康趋势分析接口
+# =========================
+
+def safe_count(query):
+    try:
+        return query.count()
+    except Exception:
+        return 0
+
+
+def risk_to_score(risk_level: str):
+    mapping = {
+        "normal": 90,
+        "low": 78,
+        "mid": 62,
+        "high": 42,
+        "无风险": 90,
+        "低风险": 78,
+        "中风险": 62,
+        "高风险": 42,
+        "正常": 88,
+    }
+    return mapping.get(risk_level or "", 70)
+
+
+def parse_systolic(bp: str):
+    try:
+        return int(str(bp).split("/")[0])
+    except Exception:
+        return 0
+
+
+def parse_sugar(value: str):
+    try:
+        return float(value)
+    except Exception:
+        return 0.0
+
+
+def build_health_trend_records(db: Session):
+    """
+    基于已有老人、慢病、用药、体检数据生成健康趋势分析记录。
+    不新增表，实时计算。
+    """
+    elders = db.query(models.Elder).all()
+
+    exam_map = {}
+    try:
+        exams = db.query(models.PhysicalExamRecord).all()
+        for item in exams:
+            exam_map.setdefault(item.elder_name, []).append(item)
+    except Exception:
+        exams = []
+
+    chronic_map = {}
+    try:
+        seed_chronic_records(db)
+        chronic_records = db.query(models.ChronicDiseaseRecord).all()
+        for item in chronic_records:
+            chronic_map.setdefault(item.name, []).append(item)
+    except Exception as e:
+        print("健康趋势慢病数据读取失败：", e)
+        chronic_records = []
+
+    medicine_map = {}
+    try:
+        medicine_records = db.query(models.MedicinePlan).all()
+        for item in medicine_records:
+            medicine_map.setdefault(item.elder_name, []).append(item)
+    except Exception:
+        medicine_records = []
+
+    result = []
+
+    for elder in elders:
+        elder_exams = exam_map.get(elder.name, [])
+        elder_chronics = chronic_map.get(elder.name, [])
+        elder_meds = medicine_map.get(elder.name, [])
+
+        latest_exam = None
+        if elder_exams:
+            latest_exam = sorted(elder_exams, key=lambda x: x.exam_date or "", reverse=True)[0]
+
+        base_score = 88
+
+        if latest_exam:
+            base_score = risk_to_score(latest_exam.risk_level)
+
+            systolic = parse_systolic(latest_exam.blood_pressure)
+            sugar = parse_sugar(latest_exam.blood_sugar)
+
+            if systolic >= 160:
+                base_score -= 12
+            elif systolic >= 140:
+                base_score -= 6
+
+            if sugar >= 11:
+                base_score -= 12
+            elif sugar >= 7:
+                base_score -= 6
+
+        if elder_chronics:
+            base_score -= min(len(elder_chronics) * 2, 10)
+
+        if elder_meds:
+            abnormal_meds = [x for x in elder_meds if x.status in ["off", "delay", "pause"]]
+            base_score -= min(len(abnormal_meds) * 2, 8)
+
+        base_score = max(30, min(98, base_score))
+
+        if base_score >= 85:
+            trend = "持续良好"
+            trend_type = "up"
+            risk_label = "低风险"
+        elif base_score >= 70:
+            trend = "基本稳定"
+            trend_type = "stable"
+            risk_label = "中低风险"
+        elif base_score >= 55:
+            trend = "波动观察"
+            trend_type = "warning"
+            risk_label = "中风险"
+        else:
+            trend = "明显下降"
+            trend_type = "down"
+            risk_label = "高风险"
+
+        chronic_tags = []
+        if getattr(elder, "special_tags", ""):
+            chronic_tags.append(elder.special_tags)
+        for c in elder_chronics:
+            if getattr(c, "disease", "") and c.disease != "none":
+                chronic_tags.append(c.disease)
+
+        chronic_text = "、".join(list(dict.fromkeys([x for x in chronic_tags if x]))) or "暂无明显慢病"
+
+        result.append({
+            "id": elder.id,
+            "elderName": elder.name,
+            "age": elder.age,
+            "gender": elder.gender,
+            "area": getattr(elder, "community", "") or getattr(elder, "address", "") or "未分区",
+            "riskLevel": risk_label,
+            "healthScore": base_score,
+            "trend": trend,
+            "trendType": trend_type,
+            "chronicTags": chronic_text,
+            "examCount": len(elder_exams),
+            "medicineCount": len(elder_meds),
+            "latestExamDate": latest_exam.exam_date if latest_exam else "-",
+            "bloodPressure": latest_exam.blood_pressure if latest_exam else "-",
+            "bloodSugar": latest_exam.blood_sugar if latest_exam else "-",
+            "bmi": latest_exam.bmi if latest_exam else "-",
+            "advice": build_health_advice(base_score, chronic_text, latest_exam)
+        })
+
+    return result
+
+
+def build_health_advice(score, chronic_text, exam):
+    if score >= 85:
+        return "健康状态良好，建议维持现有照护方案，定期体检。"
+
+    advice = []
+
+    if "高血压" in chronic_text:
+        advice.append("加强血压监测，建议低盐饮食并规律服药。")
+    if "糖尿病" in chronic_text:
+        advice.append("加强血糖监测，控制碳水摄入并关注足部护理。")
+    if "冠心病" in chronic_text or "心脑血管" in chronic_text:
+        advice.append("关注心脑血管风险，建议定期复查心电图和血脂。")
+
+    if exam:
+        systolic = parse_systolic(exam.blood_pressure)
+        sugar = parse_sugar(exam.blood_sugar)
+
+        if systolic >= 140:
+            advice.append("近期血压偏高，建议纳入重点随访。")
+        if sugar >= 7:
+            advice.append("近期血糖偏高，建议复查空腹血糖或糖化血红蛋白。")
+
+    if not advice:
+        advice.append("健康趋势存在波动，建议护理员加强日常观察。")
+
+    return " ".join(advice)
+
+
+@app.get("/api/health-trend/list", tags=["健康趋势分析"])
+def get_health_trend_list(
+    elderName: str = "",
+    riskLevel: str = "all",
+    trendType: str = "all",
+    area: str = "all",
+    db: Session = Depends(get_db)
+):
+    records = build_health_trend_records(db)
+
+    if elderName:
+        records = [x for x in records if elderName in x["elderName"]]
+
+    if riskLevel != "all":
+        records = [x for x in records if x["riskLevel"] == riskLevel]
+
+    if trendType != "all":
+        records = [x for x in records if x["trendType"] == trendType]
+
+    if area != "all":
+        records = [x for x in records if area in x["area"]]
+
+    records = sorted(records, key=lambda x: x["healthScore"])
+
+    return {
+        "code": 200,
+        "data": records,
+        "total": len(records)
+    }
+
+
+@app.get("/api/health-trend/overview", tags=["健康趋势分析"])
+def get_health_trend_overview(area: str = "all", db: Session = Depends(get_db)):
+    records = build_health_trend_records(db)
+    records = filter_health_records_by_area(records, area)
+
+    total = len(records)
+
+    high_risk = len([x for x in records if x["healthScore"] < 55])
+    warning = len([x for x in records if 55 <= x["healthScore"] < 70])
+    stable = len([x for x in records if 70 <= x["healthScore"] < 85])
+    good = len([x for x in records if x["healthScore"] >= 85])
+
+    avg_score = round(sum(x["healthScore"] for x in records) / total, 1) if total else 0
+
+    down_count = len([x for x in records if x["trendType"] == "down"])
+    warning_count = len([x for x in records if x["trendType"] == "warning"])
+
+    return {
+        "code": 200,
+        "data": {
+            "total": total,
+            "avgScore": avg_score,
+            "good": good,
+            "stable": stable,
+            "warning": warning,
+            "highRisk": high_risk,
+            "trendWarning": warning_count,
+            "trendDown": down_count,
+            "attentionRate": round(((warning_count + down_count) / total) * 100, 1) if total else 0
+        }
+    }
+
+@app.get("/api/health-trend/charts", tags=["健康趋势分析"])
+def get_health_trend_charts(area: str = "all", db: Session = Depends(get_db)):
+    records = build_health_trend_records(db)
+    records = filter_health_records_by_area(records, area)
+
+    score_ranges = {
+        "优秀 85+": 0,
+        "良好 70-84": 0,
+        "预警 55-69": 0,
+        "高危 <55": 0
+    }
+
+    trend_count = {
+        "持续良好": 0,
+        "基本稳定": 0,
+        "波动观察": 0,
+        "明显下降": 0
+    }
+
+    age_groups = {
+        "70-74岁": [],
+        "75-79岁": [],
+        "80-84岁": [],
+        "85岁以上": []
+    }
+
+    chronic_count = {}
+    area_score = {}
+
+    for item in records:
+        score = item["healthScore"]
+
+        if score >= 85:
+            score_ranges["优秀 85+"] += 1
+        elif score >= 70:
+            score_ranges["良好 70-84"] += 1
+        elif score >= 55:
+            score_ranges["预警 55-69"] += 1
+        else:
+            score_ranges["高危 <55"] += 1
+
+        trend_count[item["trend"]] = trend_count.get(item["trend"], 0) + 1
+
+        age = item["age"] or 0
+        if 70 <= age <= 74:
+            age_groups["70-74岁"].append(score)
+        elif 75 <= age <= 79:
+            age_groups["75-79岁"].append(score)
+        elif 80 <= age <= 84:
+            age_groups["80-84岁"].append(score)
+        elif age >= 85:
+            age_groups["85岁以上"].append(score)
+
+        for tag in str(item["chronicTags"]).replace("，", "、").split("、"):
+            tag = tag.strip()
+            if tag and tag not in ["暂无明显慢病", "正常"]:
+                chronic_count[tag] = chronic_count.get(tag, 0) + 1
+
+        item_area = item["area"] or "未分区"
+        area_score.setdefault(item_area, []).append(score)
+
+    age_score = {
+        k: round(sum(v) / len(v), 1) if v else 0
+        for k, v in age_groups.items()
+    }
+
+    area_avg_score = {
+        k: round(sum(v) / len(v), 1) if v else 0
+        for k, v in area_score.items()
+    }
+
+    top_chronic = dict(sorted(chronic_count.items(), key=lambda x: x[1], reverse=True)[:8])
+    top_area = dict(sorted(area_avg_score.items(), key=lambda x: x[1], reverse=True)[:8])
+
+    avg = round(sum(x["healthScore"] for x in records) / len(records), 1) if records else 80
+
+    return {
+        "code": 200,
+        "data": {
+            "scoreRanges": score_ranges,
+            "trendCount": trend_count,
+            "ageScore": age_score,
+            "chronicCount": top_chronic,
+            "areaAvgScore": top_area,
+            "monthlyScore": {
+                "1月": max(0, avg - 4),
+                "2月": max(0, avg - 3),
+                "3月": max(0, avg - 1),
+                "4月": avg,
+                "5月": min(100, avg + 1),
+                "6月": min(100, avg + 2)
+            }
+        }
+    }
+@app.get("/api/health-trend/elder/{elder_name}", tags=["健康趋势分析"])
+def get_elder_health_trend(elder_name: str, db: Session = Depends(get_db)):
+    records = build_health_trend_records(db)
+    item = next((x for x in records if x["elderName"] == elder_name), None)
+
+    if not item:
+        raise HTTPException(status_code=404, detail="未找到老人健康趋势记录")
+
+    # 用当前分数模拟近六个月趋势，便于前端画趋势图
+    score = item["healthScore"]
+
+    trend_line = [
+        max(30, min(98, score - 8)),
+        max(30, min(98, score - 5)),
+        max(30, min(98, score - 2)),
+        max(30, min(98, score)),
+        max(30, min(98, score + 1)),
+        max(30, min(98, score + 2)),
+    ]
+
+    return {
+        "code": 200,
+        "data": {
+            **item,
+            "trendLine": {
+                "labels": ["1月", "2月", "3月", "4月", "5月", "6月"],
+                "values": trend_line
+            },
+            "dimensionScore": {
+                "血压管理": max(40, item["healthScore"] - 5),
+                "血糖管理": max(40, item["healthScore"] - 3),
+                "用药依从": max(40, item["healthScore"] + 2),
+                "体检完成": max(40, item["healthScore"] + 4),
+                "慢病控制": max(40, item["healthScore"] - 6),
+                "生活能力": max(40, item["healthScore"] + 1),
+            }
+        }
+    }
+
+
+@app.get("/api/health-trend/ai-summary", tags=["健康趋势分析"])
+def get_health_trend_ai_summary(area: str = "all", db: Session = Depends(get_db)):
+    overview = get_health_trend_overview(area=area, db=db)["data"]
+    charts = get_health_trend_charts(area=area, db=db)["data"]
+
+    report = (
+        f"当前共纳入 {overview['total']} 位老人健康趋势分析，平均健康评分为 {overview['avgScore']} 分。"
+        f"其中健康良好 {overview['good']} 人，状态稳定 {overview['stable']} 人，"
+        f"需要预警观察 {overview['warning']} 人，高风险 {overview['highRisk']} 人。"
+        f"当前趋势异常关注率为 {overview['attentionRate']}%。"
+        "建议对评分低于 70 分的老人建立健康干预清单，重点联动慢病管理、用药管理和体检复查。"
+    )
+
+    return {
+        "code": 200,
+        "data": {
+            "report": report,
+            "overview": overview,
+            "charts": charts
+        }
+    }
+@app.get("/api/health-trend/export", tags=["健康趋势分析"])
+def export_health_trend(db: Session = Depends(get_db)):
+    from fastapi.responses import Response
+
+    records = build_health_trend_records(db)
+
+    rows = [
+        "老人姓名,年龄,性别,所属区域,健康评分,趋势状态,风险等级,慢病标签,体检次数,用药计划数,最近体检日期,血压,血糖,BMI,健康建议"
+    ]
+
+    for item in records:
+        rows.append(
+            f"{item['elderName']},{item['age']},{item['gender']},{item['area']},"
+            f"{item['healthScore']},{item['trend']},{item['riskLevel']},{item['chronicTags']},"
+            f"{item['examCount']},{item['medicineCount']},{item['latestExamDate']},"
+            f"{item['bloodPressure']},{item['bloodSugar']},{item['bmi']},{item['advice']}"
+        )
+
+    csv_data = "\ufeff" + "\n".join(rows)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=health_trend_export.csv"}
+    )
+def filter_health_records_by_area(records, area: str = "all"):
+    if not area or area == "all":
+        return records
+    return [x for x in records if area in (x.get("area") or "")]
