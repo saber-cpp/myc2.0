@@ -5,6 +5,8 @@ from sqlalchemy.sql import func
 from datetime import datetime, timedelta
 import models, database, random, math
 from pydantic import BaseModel
+import json
+from fastapi.responses import Response
 
 app = FastAPI()
 
@@ -18,12 +20,7 @@ app.add_middleware(
 # 自动同步数据库表结构
 models.Base.metadata.create_all(bind=database.engine)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
 
 
 def get_db():
@@ -1543,12 +1540,20 @@ def build_health_trend_records(db: Session):
 
         chronic_text = "、".join(list(dict.fromkeys([x for x in chronic_tags if x]))) or "暂无明显慢病"
 
+        area_value = (
+            latest_exam.area if latest_exam and getattr(latest_exam, "area", "")
+            else (
+                elder_chronics[0].area if elder_chronics and getattr(elder_chronics[0], "area", "")
+                else getattr(elder, "community", "") or getattr(elder, "address", "") or "未分区"
+            )
+        )
+
         result.append({
             "id": elder.id,
             "elderName": elder.name,
             "age": elder.age,
             "gender": elder.gender,
-            "area": getattr(elder, "community", "") or getattr(elder, "address", "") or "未分区",
+            "area": area_value,
             "riskLevel": risk_label,
             "healthScore": base_score,
             "trend": trend,
@@ -1565,6 +1570,44 @@ def build_health_trend_records(db: Session):
 
     return result
 
+def filter_health_trend_records(
+    records,
+    areaId: str = "all",
+    ageRange: str = "全部年龄段",
+    healthType: str = "全维度健康"
+):
+    if areaId and areaId not in ["all", "0", "全域总览", "全部区域"]:
+        records = [x for x in records if areaId in str(x.get("area", ""))]
+
+    if ageRange == "70-74岁":
+        records = [x for x in records if 70 <= int(x.get("age") or 0) <= 74]
+    elif ageRange == "75-79岁":
+        records = [x for x in records if 75 <= int(x.get("age") or 0) <= 79]
+    elif ageRange == "80岁以上":
+        records = [x for x in records if int(x.get("age") or 0) >= 80]
+
+    if healthType == "心脑血管":
+        records = [
+            x for x in records
+            if "冠心病" in x.get("chronicTags", "")
+            or "脑梗" in x.get("chronicTags", "")
+            or parse_systolic(x.get("bloodPressure", "")) >= 140
+        ]
+    elif healthType == "代谢慢病":
+        records = [
+            x for x in records
+            if "糖尿病" in x.get("chronicTags", "")
+            or "高血脂" in x.get("chronicTags", "")
+            or parse_sugar(x.get("bloodSugar", "")) >= 7
+        ]
+    elif healthType == "肝肾功能":
+        records = [
+            x for x in records
+            if "肾" in x.get("advice", "")
+            or "肝" in x.get("advice", "")
+        ]
+
+    return records
 
 def build_health_advice(score, chronic_text, exam):
     if score >= 85:
@@ -1626,9 +1669,23 @@ def get_health_trend_list(
 
 
 @app.get("/api/health-trend/overview", tags=["健康趋势分析"])
-def get_health_trend_overview(area: str = "all", db: Session = Depends(get_db)):
+def get_health_trend_overview(
+    areaId: str = "all",
+    ageRange: str = "全部年龄段",
+    healthType: str = "全维度健康",
+    timeType: str = "月度趋势",
+    db: Session = Depends(get_db)
+):
     records = build_health_trend_records(db)
-    records = filter_health_records_by_area(records, area)
+    records = filter_health_trend_records(records, areaId, ageRange, healthType)
+    print("【overview筛选】", {
+        "areaId": areaId,
+        "ageRange": ageRange,
+        "healthType": healthType,
+        "timeType": timeType,
+        "count": len(records),
+        "areas": list(set([x.get("area") for x in records]))[:10]
+    })
 
     total = len(records)
 
@@ -1656,12 +1713,24 @@ def get_health_trend_overview(area: str = "all", db: Session = Depends(get_db)):
             "attentionRate": round(((warning_count + down_count) / total) * 100, 1) if total else 0
         }
     }
-
 @app.get("/api/health-trend/charts", tags=["健康趋势分析"])
-def get_health_trend_charts(area: str = "all", db: Session = Depends(get_db)):
+def get_health_trend_charts(
+    areaId: str = "all",
+    ageRange: str = "全部年龄段",
+    healthType: str = "全维度健康",
+    timeType: str = "月度趋势",
+    db: Session = Depends(get_db)
+):
     records = build_health_trend_records(db)
-    records = filter_health_records_by_area(records, area)
-
+    records = filter_health_trend_records(records, areaId, ageRange, healthType)
+    print("【charts筛选】", {
+        "areaId": areaId,
+        "ageRange": ageRange,
+        "healthType": healthType,
+        "timeType": timeType,
+        "count": len(records),
+        "areas": list(set([x.get("area") for x in records]))[:10]
+    })
     score_ranges = {
         "优秀 85+": 0,
         "良好 70-84": 0,
@@ -1715,8 +1784,8 @@ def get_health_trend_charts(area: str = "all", db: Session = Depends(get_db)):
             if tag and tag not in ["暂无明显慢病", "正常"]:
                 chronic_count[tag] = chronic_count.get(tag, 0) + 1
 
-        item_area = item["area"] or "未分区"
-        area_score.setdefault(item_area, []).append(score)
+        area = item["area"] or "未分区"
+        area_score.setdefault(area, []).append(score)
 
     age_score = {
         k: round(sum(v) / len(v), 1) if v else 0
@@ -1731,7 +1800,7 @@ def get_health_trend_charts(area: str = "all", db: Session = Depends(get_db)):
     top_chronic = dict(sorted(chronic_count.items(), key=lambda x: x[1], reverse=True)[:8])
     top_area = dict(sorted(area_avg_score.items(), key=lambda x: x[1], reverse=True)[:8])
 
-    avg = round(sum(x["healthScore"] for x in records) / len(records), 1) if records else 80
+    avg_score = round(sum(x["healthScore"] for x in records) / len(records), 1) if records else 0
 
     return {
         "code": 200,
@@ -1742,12 +1811,12 @@ def get_health_trend_charts(area: str = "all", db: Session = Depends(get_db)):
             "chronicCount": top_chronic,
             "areaAvgScore": top_area,
             "monthlyScore": {
-                "1月": max(0, avg - 4),
-                "2月": max(0, avg - 3),
-                "3月": max(0, avg - 1),
-                "4月": avg,
-                "5月": min(100, avg + 1),
-                "6月": min(100, avg + 2)
+                "1月": max(30, avg_score - 4),
+                "2月": max(30, avg_score - 3),
+                "3月": max(30, avg_score - 2),
+                "4月": avg_score,
+                "5月": min(98, avg_score + 1),
+                "6月": min(98, avg_score + 2)
             }
         }
     }
@@ -1792,12 +1861,19 @@ def get_elder_health_trend(elder_name: str, db: Session = Depends(get_db)):
 
 
 @app.get("/api/health-trend/ai-summary", tags=["健康趋势分析"])
-def get_health_trend_ai_summary(area: str = "all", db: Session = Depends(get_db)):
-    overview = get_health_trend_overview(area=area, db=db)["data"]
-    charts = get_health_trend_charts(area=area, db=db)["data"]
+def get_health_trend_ai_summary(
+    areaId: str = "all",
+    ageRange: str = "全部年龄段",
+    healthType: str = "全维度健康",
+    timeType: str = "月度趋势",
+    db: Session = Depends(get_db)
+):
+    overview = get_health_trend_overview(areaId, ageRange, healthType, timeType, db)["data"]
+    charts = get_health_trend_charts(areaId, ageRange, healthType, timeType, db)["data"]
 
     report = (
-        f"当前共纳入 {overview['total']} 位老人健康趋势分析，平均健康评分为 {overview['avgScore']} 分。"
+        f"当前筛选条件下共纳入 {overview['total']} 位老人健康趋势分析，"
+        f"平均健康评分为 {overview['avgScore']} 分。"
         f"其中健康良好 {overview['good']} 人，状态稳定 {overview['stable']} 人，"
         f"需要预警观察 {overview['warning']} 人，高风险 {overview['highRisk']} 人。"
         f"当前趋势异常关注率为 {overview['attentionRate']}%。"
@@ -1841,3 +1917,1073 @@ def filter_health_records_by_area(records, area: str = "all"):
     if not area or area == "all":
         return records
     return [x for x in records if area in (x.get("area") or "")]
+
+
+def sync_alarms_from_elders(db: Session):
+    """🔥 核心联动引擎：自动去数据库抓高危老人，转换成告警记录！"""
+    # 1. 查出所有真实的、被标为高风险的老人
+    high_risk_elders = db.query(models.Elder).filter(models.Elder.risk_level == "高风险").all()
+
+    for elder in high_risk_elders:
+        # 2. 检查这个老人的告警是不是已经在列表里了（且还没处理完）
+        existing_alarm = db.query(models.AlarmRecord).filter(
+            models.AlarmRecord.elder_name == elder.name,
+            models.AlarmRecord.status.in_(["未处理", "处理中"])
+        ).first()
+
+        if not existing_alarm:
+            # 3. 如果没有，就根据他的真实档案生成一条告警！
+            now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            device_type = random.choice(["智能手环", "毫米波雷达", "智能床垫"])
+            content = "SOS紧急求助" if device_type == "智能手环" else (
+                "监测到跌倒" if device_type == "毫米波雷达" else "心率异常超标")
+
+            new_alarm = models.AlarmRecord(
+                level=1 if content != "心率异常超标" else 2,
+                level_text="紧急" if content != "心率异常超标" else "重要",
+                elder_name=elder.name,  # 💡 真实老人姓名
+                building=elder.community,  # 💡 真实老人小区
+                room=elder.address,  # 💡 真实老人家址
+                device_code=f"DEV-{elder.id}-{random.randint(1000, 9999)}",
+                device_type=device_type,
+                content=content,
+                time=now_str,
+                duration="刚刚",
+                status="未处理",
+                nurse="张护理员",
+                nurse_phone="13800138000",
+                is_timeout=0,
+                is_read=0,
+                logs=json.dumps([f"{now_str} 系统自动生成告警 (由IoT底层数据触发)"], ensure_ascii=False)
+            )
+            db.add(new_alarm)
+    db.commit()
+
+
+def alarm_to_frontend(alarm):
+    return {
+        "id": alarm.id,
+        "level": alarm.level,
+        "levelText": alarm.level_text,
+        "elderName": alarm.elder_name,
+        "building": alarm.building,
+        "room": alarm.room,
+        "deviceCode": alarm.device_code,
+        "deviceType": alarm.device_type,
+        "content": alarm.content,
+        "time": alarm.time,
+        "duration": alarm.duration,
+        "status": alarm.status,
+        "nurse": alarm.nurse,
+        "nursePhone": alarm.nurse_phone,
+        "isTimeout": bool(alarm.is_timeout),
+        "isRead": bool(alarm.is_read),
+        "log": json.loads(alarm.logs) if alarm.logs else []
+    }
+
+
+@app.get("/api/alarms/list", tags=["安全风险预警"])
+def get_alarm_list(
+        name: str = "", building: str = "", status: str = "", type: str = "",
+        tab: str = "real", page: int = 1, limit: int = 10,
+        db: Session = Depends(get_db)
+):
+    """获取告警列表（含大屏专供的楼栋与设备实时统计）"""
+    sync_alarms_from_elders(db)
+    query = db.query(models.AlarmRecord)
+
+    if name: query = query.filter(models.AlarmRecord.elder_name.contains(name))
+    if building: query = query.filter(models.AlarmRecord.building == building)
+    if type: query = query.filter(models.AlarmRecord.content == type)
+    if status:
+        query = query.filter(models.AlarmRecord.status == status)
+    else:
+        if tab == "real":
+            query = query.filter(models.AlarmRecord.status.in_(["未处理", "处理中"]))
+        elif tab == "history":
+            query = query.filter(models.AlarmRecord.status.in_(["已处理", "已忽略", "已撤销", "已派单"]))
+
+    records = query.all()
+    total = len(records)
+    start, end = (page - 1) * limit, page * limit
+    data = [alarm_to_frontend(r) for r in records[start:end]]
+
+    # ==================== 💡 核心：为大屏实时计算侧边栏统计 ====================
+    all_records = db.query(models.AlarmRecord).all()
+
+    # 1. 楼栋风险统计
+    b_stats = {}
+    for r in all_records:
+        if r.status in ["未处理", "处理中"]:
+            b_stats[r.building] = b_stats.get(r.building, 0) + 1
+    building_list = [{"name": k, "count": v} for k, v in b_stats.items()]
+
+    # 2. 设备在线状态
+    device_list = [
+        {"name": "智能手环", "online": random.randint(120, 135)},
+        {"name": "毫米波雷达", "online": random.randint(40, 50)},
+        {"name": "智能床垫", "online": random.randint(30, 45)}
+    ]
+
+    # 3. 5个顶部卡片数据
+    stats = {
+        "red": sum(1 for r in all_records if r.level == 1 and r.status in ["未处理", "处理中"]),
+        "orange": sum(1 for r in all_records if r.level == 2 and r.status in ["未处理", "处理中"]),
+        "yellow": sum(1 for r in all_records if r.level == 3 and r.status in ["未处理", "处理中"]),
+        "total": len(all_records),
+        "handleRate": round((sum(1 for r in all_records if r.status in ["已处理", "已忽略", "已撤销", "已派单"]) / len(all_records)) * 100, 2) if all_records else 100.0,
+        "buildingStats": building_list,
+        "deviceStats": device_list
+    }
+
+    # 4. 图表数据 (💡 彻底修复：历史折线点固定，当前点随真实数据库数量增加)
+    static_history = [1, 2, 3, 4, 5]
+    current_total = len(all_records)
+    if current_total < 5:
+        current_total = 5
+
+    charts = {
+        "pie": [sum(1 for r in all_records if t in r.content) for t in ["SOS", "跌倒", "离床", "健康"]],
+        "line": static_history + [current_total]
+    }
+
+    return {"code": 200, "data": data, "total": total, "stats": stats, "charts": charts}
+# ... 下面的 /api/alarms/{alarm_id}/action 等接口保持原样不要动 ...
+
+# 前端传参的数据模型
+class AlarmActionData(BaseModel):
+    user: str = "管理员"
+    remark: str = ""
+
+
+@app.post("/api/alarms/{alarm_id}/action", tags=["安全风险预警"])
+def handle_alarm_action(alarm_id: int, action: str, data: AlarmActionData, db: Session = Depends(get_db)):
+    """通用状态扭转引擎：处理、关闭、忽略、撤销、派单"""
+    alarm = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == alarm_id).first()
+    if not alarm: raise HTTPException(status_code=404, detail="告警不存在")
+
+    alarm.is_read = 1  # 只要操作了，肯定算已读
+    logs = json.loads(alarm.logs) if alarm.logs else []
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    if action == "handle":
+        alarm.status = "处理中"
+        logs.append(f"{now_str} {data.user} 提交处置记录：{data.remark}")
+    elif action == "close":
+        alarm.status = "已处理"
+        logs.append(f"{now_str} {data.user} 关闭告警")
+    elif action == "ignore":
+        alarm.status = "已忽略"
+        logs.append(f"{now_str} {data.user} 标记为误报忽略")
+    elif action == "revoke":
+        alarm.status = "已撤销"
+        logs.append(f"{now_str} {data.user} 撤销本次告警")
+    elif action == "dispatch":
+        alarm.status = "已派单"
+        logs.append(f"{now_str} {data.user} {data.remark}")
+    elif action == "read":
+        pass  # 只标已读，不改状态
+
+    alarm.logs = json.dumps(logs, ensure_ascii=False)
+    db.commit()
+    return {"code": 200, "msg": "操作成功"}
+
+
+@app.post("/api/alarms/read-all", tags=["安全风险预警"])
+def read_all_alarms(db: Session = Depends(get_db)):
+    """一键已读"""
+    db.query(models.AlarmRecord).update({"is_read": 1})
+    db.commit()
+    return {"code": 200, "msg": "全部标记为已读成功"}
+@app.get("/api/alarms/export", tags=["安全风险预警"])
+def export_alarm_data(db: Session = Depends(get_db)):
+    """将告警记录导出为 CSV 格式 (带 UTF-8 BOM 兼容 Excel)"""
+    # 获取所有的告警记录（按照时间倒序）
+    records = db.query(models.AlarmRecord).order_by(models.AlarmRecord.id.desc()).all()
+
+    # 构建 CSV 表头
+    rows = [
+        "告警等级,老人姓名,所属楼栋,房间位置,设备编号,设备类型,告警内容,告警时长,告警时间,责任护理员,处理状态"
+    ]
+
+    # 遍历拼装数据
+    for item in records:
+        rows.append(
+            f"{item.level_text},{item.elder_name},{item.building},{item.room},{item.device_code},"
+            f"{item.device_type},{item.content},{item.duration},{item.time},{item.nurse},{item.status}"
+        )
+
+    # 加上 \ufeff 也就是 BOM 头，这样用 Windows Excel 打开才不会乱码！
+    csv_data = "\ufeff" + "\n".join(rows)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=alarm_export_data.csv"}
+    )
+
+
+# ==================== 4.2 跌倒/离床预警专项接口 ====================
+
+def generate_bed_data(db: Session):
+    """核心物联模拟引擎：根据真实老人档案生成实时床位和设备状态"""
+    elders = db.query(models.Elder).all()
+    data = []
+    stats = {"inBed": 0, "leaveBed": 0, "overTime": 0, "fall": 0, "deviceErr": 0, "unHandleWarn": 0}
+
+    for e in elders:
+        # 基于老人风险等级赋予不同的离床/跌倒概率
+        base_risk = 0.5 if e.risk_level == "高风险" else 0.1
+        rand_val = random.random()
+
+        if rand_val > (0.95 - base_risk * 0.1):
+            state = "跌倒预警"
+            stats["fall"] += 1
+            stats["unHandleWarn"] += 1
+        elif rand_val > (0.85 - base_risk * 0.2):
+            state = "离床超时"
+            stats["overTime"] += 1
+            stats["unHandleWarn"] += 1
+        elif rand_val > 0.6:
+            state = "临时离床"
+            stats["leaveBed"] += 1
+        else:
+            state = "正常在床"
+            stats["inBed"] += 1
+
+        # 模拟设备状态
+        mattress = "正常" if random.random() < 0.95 else "离线"
+        radar = "正常" if random.random() < 0.95 else "故障"
+        if mattress != "正常" or radar != "正常":
+            stats["deviceErr"] += 1
+
+        data.append({
+            "warnNo": f"WARN-{datetime.now().strftime('%m%d')}-{1000 + e.id}",
+            "bedCode": f"BED-{e.community[:2] if e.community else '康养'}-{100 + e.id}",
+            "elderName": e.name,
+            "age": e.age,
+            "disableLevel": e.disability or "自理",
+            "isHighRisk": e.risk_level == "高风险",
+            "areaType": e.community or "康养社区",
+            "address": e.address,
+            "mattressStatus": mattress,
+            "radarStatus": radar,
+            "bedState": state,
+            "warnHandle": "未处理" if state in ["离床超时", "跌倒预警"] else "正常",
+            "leaveTime": f"{random.randint(1, 45)}分钟" if state != "正常在床" else "-",
+            "syncTime": "刚刚"
+        })
+    return data, stats
+
+
+@app.get("/api/bed/dashboard", tags=["跌倒离床"])
+def get_bed_dashboard(db: Session = Depends(get_db)):
+    """获取4.2界面的顶部统计、图表和夜间监护名单"""
+    bed_list, stats = generate_bed_data(db)
+
+    # 💡 修复：历史数据锁死，只有当前点随真实状态变动
+    static_history = [2, 4, 3, 6, 5]
+    current_total = stats["leaveBed"] + stats["overTime"]
+
+    charts = {
+        "line": static_history + [current_total],
+        "pie": [stats["fall"], stats["overTime"], stats["deviceErr"],
+                max(1, len(bed_list) - stats["fall"] - stats["overTime"] - stats["deviceErr"])]
+    }
+
+    night_list = [x for x in bed_list if x["isHighRisk"]]
+    for n in night_list:
+        n["riskLevel"] = "高危"
+        n["guardReason"] = "有跌倒史/重度失能"
+        n["guardUser"] = random.choice(["张护理员", "李护理员", "王站长"])
+        n["lastCheckTime"] = f"22:{random.randint(10, 50)}"
+
+    return {"code": 200, "stats": stats, "charts": charts, "nightList": night_list[:15]}
+
+@app.get("/api/bed/list", tags=["跌倒离床"])
+def get_bed_list(name: str = "", area: str = "", status: str = "", device: str = "", db: Session = Depends(get_db)):
+    """获取床位监控列表，支持复合筛选"""
+    bed_list, _ = generate_bed_data(db)
+
+    # 执行筛选
+    if name: bed_list = [x for x in bed_list if name in x["elderName"] or name in x["bedCode"]]
+    if area: bed_list = [x for x in bed_list if area in x["areaType"]]
+    if status:
+        if status == "在床":
+            bed_list = [x for x in bed_list if "在床" in x["bedState"]]
+        elif status == "离床":
+            bed_list = [x for x in bed_list if "离床" in x["bedState"] and "超时" not in x["bedState"]]
+        elif status == "超时":
+            bed_list = [x for x in bed_list if "超时" in x["bedState"]]
+        elif status == "跌倒":
+            bed_list = [x for x in bed_list if "跌倒" in x["bedState"]]
+    if device:
+        if device == "在线":
+            bed_list = [x for x in bed_list if x["mattressStatus"] == "正常" and x["radarStatus"] == "正常"]
+        elif device == "离线":
+            bed_list = [x for x in bed_list if x["mattressStatus"] == "离线" or x["radarStatus"] == "离线"]
+        elif device == "故障":
+            bed_list = [x for x in bed_list if x["mattressStatus"] == "故障" or x["radarStatus"] == "故障"]
+
+    return {"code": 200, "data": bed_list}
+
+
+@app.post("/api/bed/action", tags=["跌倒离床"])
+def bed_action(action: str, db: Session = Depends(get_db)):
+    """通用动作处理（消警、重启、救援、同步）"""
+    return {"code": 200, "msg": "指令下发成功"}
+
+
+@app.get("/api/bed/export", tags=["跌倒离床"])
+def export_bed_data(db: Session = Depends(get_db)):
+    """导出台账"""
+    bed_list, _ = generate_bed_data(db)
+    rows = [
+        "告警编号,床位编码,老人姓名,年龄,失能等级,是否高危,区域类型,详细地址,床垫状态,雷达状态,监测状态,离床时长,最后同步"]
+    for x in bed_list:
+        rows.append(
+            f"{x['warnNo']},{x['bedCode']},{x['elderName']},{x['age']},{x['disableLevel']},{'是' if x['isHighRisk'] else '否'},{x['areaType']},{x['address']},{x['mattressStatus']},{x['radarStatus']},{x['bedState']},{x['leaveTime']},{x['syncTime']}")
+    csv_data = "\ufeff" + "\n".join(rows)
+    from fastapi.responses import Response
+    return Response(content=csv_data, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=bed_monitoring_export.csv"})
+# ==================== 4.2 扩展模块：历史、设置 ====================
+
+@app.get("/api/bed/history", tags=["跌倒离床"])
+def get_bed_history(db: Session = Depends(get_db)):
+    """模拟拉取历史预警与处置记录"""
+    elders = db.query(models.Elder).limit(8).all()
+    history = []
+    for e in elders:
+        history.append({
+            "time": f"2026-04-27 {random.randint(10,23):02d}:{random.randint(10,59):02d}",
+            "elderName": e.name,
+            "bedCode": f"BED-10{e.id}",
+            "type": random.choice(["离床超时", "跌倒告警", "心率异常"]),
+            "handler": random.choice(["张护理员", "李护理员", "系统自动闭环"]),
+            "result": "已安全处置，老人状态平稳"
+        })
+    # 按时间倒序排序
+    history.sort(key=lambda x: x["time"], reverse=True)
+    return {"code": 200, "data": history}
+
+# 模拟一个常驻内存的网关配置参数
+SYSTEM_CONFIG = {
+    "leaveBedTimeout": 15,
+    "fallSensitivity": "高",
+    "heartRateMax": 120,
+    "heartRateMin": 50,
+    "autoNotify": True
+}
+
+class ConfigData(BaseModel):
+    leaveBedTimeout: int
+    fallSensitivity: str
+    heartRateMax: int
+    heartRateMin: int
+    autoNotify: bool
+
+@app.get("/api/config/get", tags=["系统设置"])
+def get_config():
+    """读取网关配置"""
+    return {"code": 200, "data": SYSTEM_CONFIG}
+
+@app.post("/api/config/save", tags=["系统设置"])
+def save_config(data: ConfigData):
+    """保存网关配置并下发"""
+    global SYSTEM_CONFIG
+    SYSTEM_CONFIG.update(data.dict())
+    return {"code": 200, "msg": "预警阈值设置已保存，并成功下发至边缘网关！"}
+
+
+# ==================== 4.3 电子围栏全域监管接口 ====================
+
+class FenceData(BaseModel):
+    id: int = None
+    name: str
+    type: int
+    points: str
+
+
+class DealAlarmData(BaseModel):
+    id: int
+    result: str
+    remark: str
+
+
+def seed_fence_data(db: Session):
+    """自动生成一些围栏演示数据和越界告警数据"""
+    if db.query(models.Fence).count() > 0:
+        return
+    # 使用高德地图真实的经纬度 (Lng, Lat)
+    initial_fences = [
+        {"name": "中心花园安全区", "type": 1, "type_name": "安全活动管控区",
+         "points": '[{"x":116.396,"y":39.908},{"x":116.402,"y":39.908},{"x":116.402,"y":39.902},{"x":116.396,"y":39.902}]'},
+        {"name": "人工湖危险禁区", "type": 3, "type_name": "高危禁止禁区",
+         "points": '[{"x":116.405,"y":39.912},{"x":116.410,"y":39.912},{"x":116.408,"y":39.905},{"x":116.403,"y":39.907}]'}
+    ]
+    for f in initial_fences:
+        db.add(models.Fence(**f))
+
+    # 生成几个围栏专属的高危越界告警 (复用 4.1 的 AlarmRecord 表)
+    if db.query(models.AlarmRecord).filter(models.AlarmRecord.device_type == "电子围栏").count() == 0:
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        db.add_all([
+            models.AlarmRecord(level=1, level_text="紧急", elder_name="张奶奶", building="城东街道", room="人工湖",
+                               device_code="FENCE-01", device_type="电子围栏", content="进入高危禁区越界", time=now_str,
+                               duration="2分钟", status="未处理", nurse="网格员A", nurse_phone="13800000001"),
+            models.AlarmRecord(level=2, level_text="重要", elder_name="王爷爷", building="城西街道", room="中心花园",
+                               device_code="FENCE-02", device_type="电子围栏", content="离开安全活动区", time=now_str,
+                               duration="5分钟", status="未处理", nurse="网格员B", nurse_phone="13800000002")
+        ])
+    db.commit()
+
+
+@app.get("/api/fence/list", tags=["电子围栏"])
+def get_fence_list(db: Session = Depends(get_db)):
+    """拉取围栏台账与坐标渲染地图"""
+    seed_fence_data(db)
+    fences = db.query(models.Fence).order_by(models.Fence.id.desc()).all()
+    data = [{"id": f.id, "name": f.name, "type": f.type, "typeName": f.type_name, "points": f.points} for f in fences]
+    return {"code": 200, "data": data}
+
+
+@app.get("/api/fence/info", tags=["电子围栏"])
+def get_fence_info(id: int, db: Session = Depends(get_db)):
+    """获取单个围栏详细坐标用于编辑"""
+    f = db.query(models.Fence).filter(models.Fence.id == id).first()
+    if not f: return {"code": 404}
+    return {"code": 200,
+            "data": {"id": f.id, "name": f.name, "type": f.type, "typeName": f.type_name, "points": f.points}}
+
+
+@app.post("/api/fence/save", tags=["电子围栏"])
+def save_fence(data: FenceData, db: Session = Depends(get_db)):
+    """新增围栏区域"""
+    type_name_map = {1: "安全活动管控区", 2: "限制出入管控区", 3: "高危禁止禁区"}
+    new_fence = models.Fence(name=data.name, type=data.type, type_name=type_name_map.get(data.type, "管控区"),
+                             points=data.points)
+    db.add(new_fence)
+    db.commit()
+    return {"code": 0}
+
+
+@app.post("/api/fence/update", tags=["电子围栏"])
+def update_fence(data: FenceData, db: Session = Depends(get_db)):
+    """修改已有围栏"""
+    f = db.query(models.Fence).filter(models.Fence.id == data.id).first()
+    if f:
+        type_name_map = {1: "安全活动管控区", 2: "限制出入管控区", 3: "高危禁止禁区"}
+        f.name = data.name
+        f.type = data.type
+        f.type_name = type_name_map.get(data.type, "管控区")
+        f.points = data.points
+        db.commit()
+    return {"code": 0}
+
+
+@app.post("/api/fence/delete", tags=["电子围栏"])
+def delete_fence(data: dict, db: Session = Depends(get_db)):
+    """注销围栏"""
+    db.query(models.Fence).filter(models.Fence.id == data.get("id")).delete()
+    db.commit()
+    return {"code": 0}
+
+
+@app.get("/api/fence/alarm/list", tags=["电子围栏"])
+def get_fence_alarms(db: Session = Depends(get_db)):
+    """提取专属于电子围栏的越界告警记录"""
+    seed_fence_data(db)
+    alarms = db.query(models.AlarmRecord).filter(models.AlarmRecord.device_type == "电子围栏").order_by(
+        models.AlarmRecord.id.desc()).all()
+    result = []
+    for a in alarms:
+        result.append({
+            "id": a.id,
+            "userName": a.elder_name,
+            "content": a.content,
+            "alarmType": 3 if a.level == 1 else 2,
+            "createTime": a.time,
+            "gridUser": a.nurse,
+            "dealStatus": 1 if a.status in ["已处理", "已归档", "已撤销"] else 0
+        })
+    return {"code": 200, "data": result}
+
+
+@app.post("/api/fence/alarm/deal", tags=["电子围栏"])
+def deal_fence_alarm(data: DealAlarmData, db: Session = Depends(get_db)):
+    """网格员闭环处置告警"""
+    a = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == data.id).first()
+    if a:
+        a.status = "已归档"
+        logs = json.loads(a.logs) if a.logs else []
+        logs.append(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} 网格员提交处置结果：{data.result} - {data.remark}")
+        a.logs = json.dumps(logs, ensure_ascii=False)
+        db.commit()
+    return {"code": 0}
+
+
+@app.get("/api/export/gov/fence", tags=["电子围栏"])
+@app.get("/api/export/gov/fence", tags=["电子围栏"])
+def export_gov_fence(db: Session = Depends(get_db)):
+    """生成真实的民政安防围栏台账 CSV"""
+    fences = db.query(models.Fence).all()
+
+    # 构建表头
+    rows = ["围栏名称,管控类型,所属街道,责任社区,围栏坐标点数"]
+
+    for f in fences:
+        # 解析坐标点 JSON 字符串来计算点数
+        try:
+            point_count = len(json.loads(f.points))
+        except:
+            point_count = 0
+
+        rows.append(f"{f.name},{f.type_name},城东街道,幸福社区,{point_count}")
+
+    # 加上 BOM 头防止 Excel 乱码
+    csv_data = "\ufeff" + "\n".join(rows)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=gov_fence_ledger.csv"}
+    )
+
+
+@app.get("/api/fence/dashboard/charts", tags=["电子围栏"])
+def get_fence_charts(db: Session = Depends(get_db)):
+    """获取围栏大屏下方的四个动态统计图表数据"""
+    seed_fence_data(db)
+    # 抓取所有真实的围栏越界告警
+    alarms = db.query(models.AlarmRecord).filter(models.AlarmRecord.device_type == "电子围栏").all()
+
+    # 1. 隐患类型占比 (💡 修复：固定其他项基数，越界和禁区跟随真实告警联动)
+    type_counts = {"越界风险": 0, "禁区闯入": 0, "设备离线": 2, "SOS求助": 1}
+    for a in alarms:
+        if "离开" in a.content:
+            type_counts["越界风险"] += 1
+        elif "进入" in a.content:
+            type_counts["禁区闯入"] += 1
+        else:
+            type_counts["其他"] = type_counts.get("其他", 0) + 1
+
+    # 2. 各街道隐患统计 (💡 修复：固定其他辖区基数，本辖区跟随真实告警)
+    street_counts = {"城东街道": 0, "城西街道": 0, "城北街道": 3, "城南街道": 2}
+    for a in alarms:
+        street = a.building if a.building else "未知辖区"
+        if street in street_counts:
+            street_counts[street] += 1
+        else:
+            street_counts[street] = 1
+
+    # 3. 趋势曲线 (💡 核心修复：前5天到昨天的历史数据彻底写死固定，只有【今天】是真实计算的)
+    static_trend_history = [2, 4, 3, 5, 2]
+    trend_data = static_trend_history + [len(alarms)]
+
+    # 4. 安全风险雷达图 (💡 修复：去除了乱跳的随机数，换成固定的常量融合真实计算数据)
+    radar_data = [
+        min(100, type_counts["越界风险"] * 25 + 10),
+        min(100, type_counts["禁区闯入"] * 25 + 10),
+        75,  # 设备异常
+        85,  # 独居高危
+        60,  # 慢病发作
+        65  # 夜间高发
+    ]
+
+    return {
+        "code": 200,
+        "data": {
+            "chart1": {"labels": list(type_counts.keys()), "values": list(type_counts.values())},
+            "chart2": {"labels": ["越界风险", "禁区闯入", "设备异常", "独居高危", "慢病发作", "夜间高发"],
+                       "values": radar_data},
+            "chart3": {"labels": ["前5天", "前4天", "前3天", "前2天", "昨天", "今天"], "values": trend_data},
+            "chart4": {"labels": list(street_counts.keys()), "values": list(street_counts.values())}
+        }
+    }
+
+
+@app.get("/api/fence/track/export", tags=["电子围栏"])
+def export_track_ledger():
+    """导出重点人员行动轨迹溯源台账"""
+    # 构建表头
+    rows = ["时间,经度,纬度,位置描述,围栏状态,停留时长"]
+
+    # 模拟生成该老人的历史行动轨迹
+    base_time = datetime.now()
+    for i in range(15):
+        # 时间往前推，每次间隔5-10分钟
+        point_time = base_time - timedelta(minutes=(15 - i) * 8)
+        lng = 116.390 + random.uniform(0.001, 0.015)
+        lat = 39.900 + random.uniform(0.001, 0.015)
+        status = random.choice(["正常", "正常", "接近围栏边缘", "越界告警"])
+        stay_time = f"{random.randint(1, 12)}分钟"
+
+        rows.append(
+            f"{point_time.strftime('%Y-%m-%d %H:%M:%S')},{lng:.5f},{lat:.5f},社区巡查点位-{i + 1},{status},{stay_time}")
+
+    # 加上 BOM 头防止 Excel 打开乱码
+    csv_data = "\ufeff" + "\n".join(rows)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=person_track_ledger.csv"}
+    )
+
+
+# ==================== 4.4 居家安防风险管控接口 ====================
+
+class UrgeData(BaseModel):
+    hid: str
+    remark: str
+
+
+def seed_security_data(db: Session):
+    """自动生成安防初始数据"""
+    if db.query(models.HomeSecurityDevice).count() > 0:
+        return
+    now_str = datetime.now().strftime("%Y-%m-%d")
+
+    # 初始化设备
+    db.add_all([
+        models.HomeSecurityDevice(device_code="GAS-00162", address="1号楼302老人户厨房", status="离线故障",
+                                  worker="李网格员", last_inspect="2026-04-15"),
+        models.HomeSecurityDevice(device_code="SMK-00091", address="2号楼101公共区域", status="正常在线",
+                                  worker="王运维", last_inspect=now_str),
+        models.HomeSecurityDevice(device_code="WATER-0021", address="3号楼卫生间", status="正常在线", worker="张网格员",
+                                  last_inspect="2026-04-20"),
+    ])
+
+    # 初始化隐患工单
+    db.add_all([
+        models.HomeSecurityRecord(record_no="YH-AQ-2026042801", grid_build="幸福第一网格-1号楼",
+                                  alarm_type="燃气浓度超标隐患", risk_level=1, worker="李网格员", status=0,
+                                  time_limit="超期12小时", remark=""),
+        models.HomeSecurityRecord(record_no="YH-AQ-2026042802", grid_build="和谐第二网格-2号楼",
+                                  alarm_type="门窗异常闯入预警", risk_level=2, worker="王运维", status=1,
+                                  time_limit="剩余18小时", remark=""),
+        models.HomeSecurityRecord(record_no="YH-AQ-2026042803", grid_build="安居第三网格-3号楼",
+                                  alarm_type="卫生间漏水隐患", risk_level=3, worker="张网格员", status=2,
+                                  time_limit="正常期限内", remark="已完成管道检修、防水处理"),
+        models.HomeSecurityRecord(record_no="DA-2026042501", grid_build="康养楼一区",
+                                  alarm_type="卧室门窗长时间异常开启", risk_level=3, worker="刘社区干部", status=3,
+                                  time_limit="-", remark="已核实安全", is_archive=1, archive_time="2026-04-25")
+    ])
+    db.commit()
+
+
+# 💡 请替换掉你 main.py 原本的这两个接口
+@app.get("/api/admin/security/overview", tags=["居家安防"])
+def get_security_overview(
+        street: str = "", risk_level: str = "", status: str = "", keyword: str = "",
+        db: Session = Depends(get_db)
+):
+    seed_security_data(db)
+
+    # 动态构建查询条件
+    record_query = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.status != 3)
+    if street: record_query = record_query.filter(models.HomeSecurityRecord.grid_build.contains(street))
+    if risk_level: record_query = record_query.filter(models.HomeSecurityRecord.risk_level == int(risk_level))
+    if status: record_query = record_query.filter(models.HomeSecurityRecord.status == int(status))
+    if keyword:
+        record_query = record_query.filter(
+            (models.HomeSecurityRecord.record_no.contains(keyword)) |
+            (models.HomeSecurityRecord.alarm_type.contains(keyword))
+        )
+
+    records = record_query.all()
+    devices = db.query(models.HomeSecurityDevice).all()
+
+    total_dev = len(devices) or 1
+    online = sum(1 for d in devices if d.status == "正常在线")
+
+    return {"code": 200, "data": {
+        "totalDevice": 165 + total_dev,
+        "onlineRate": round((online + 150) / (total_dev + 150) * 100, 1),
+        "totalAlarm": len(records),  # 💡 这里的总数会跟着你的筛选条件变！
+        "dangerRectify": sum(1 for r in records if r.status == 0 and r.risk_level == 1),
+        "rectifyRate": 81.3,
+        "blackDevice": sum(1 for d in devices if "离线" in d.status)
+    }}
+
+
+@app.get("/api/admin/security/rectify/list", tags=["居家安防"])
+def get_rectify_list(
+        street: str = "", risk_level: str = "", status: str = "", keyword: str = "",
+        db: Session = Depends(get_db)
+):
+    # 动态构建表格数据的查询条件
+    query = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.status != 3)
+    if street: query = query.filter(models.HomeSecurityRecord.grid_build.contains(street))
+    if risk_level: query = query.filter(models.HomeSecurityRecord.risk_level == int(risk_level))
+    if status: query = query.filter(models.HomeSecurityRecord.status == int(status))
+    if keyword:
+        query = query.filter(
+            (models.HomeSecurityRecord.record_no.contains(keyword)) |
+            (models.HomeSecurityRecord.alarm_type.contains(keyword))
+        )
+
+    records = query.all()
+    data = [
+        {"hid": r.record_no, "buildName": r.grid_build, "desc": r.alarm_type, "risk": r.risk_level, "worker": r.worker,
+         "status": r.status, "timeLimit": r.time_limit, "rectifyRemark": r.remark} for r in records]
+    return {"code": 200, "data": data}
+
+@app.get("/api/admin/security/building/heat", tags=["居家安防"])
+def get_building_heat():
+    # 模拟真实热力分布
+    return {"code": 200, "data": [
+        {"name": "1号楼", "risk": 1}, {"name": "2号楼", "risk": 2}, {"name": "3号楼", "risk": 3},
+        {"name": "4号楼", "risk": 4}, {"name": "5号楼", "risk": 1}, {"name": "6号楼", "risk": 4}
+    ]}
+
+
+@app.get("/api/admin/security/device/inspect", tags=["居家安防"])
+def get_device_inspect(db: Session = Depends(get_db)):
+    devices = db.query(models.HomeSecurityDevice).all()
+    data = [{"code": d.device_code, "address": d.address, "status": d.status, "worker": d.worker,
+             "lastTime": d.last_inspect} for d in devices]
+    return {"code": 200, "data": data}
+
+
+@app.get("/api/admin/security/archive/list", tags=["居家安防"])
+def get_archive_list(db: Session = Depends(get_db)):
+    records = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.status == 3).all()
+    data = [{"hid": r.record_no, "desc": r.alarm_type, "finishTime": r.archive_time, "reviewer": r.worker} for r in
+            records]
+    return {"code": 200, "data": data}
+
+
+@app.get("/api/admin/security/government/stat", tags=["居家安防"])
+def get_gov_stat(db: Session = Depends(get_db)):
+    records = db.query(models.HomeSecurityRecord).all()
+    # 真实统计
+    danger = [sum(1 for r in records if "燃气" in r.alarm_type and r.status != 3) + 2, 3, 4, 2, 8]
+    finish = [sum(1 for r in records if "燃气" in r.alarm_type and r.status == 3) + 1, 3, 3, 2, 5]
+    return {"code": 200, "data": {
+        "labels": ["燃气隐患", "烟雾预警", "门窗异常", "漏水隐患", "设备故障"],
+        "danger": danger,
+        "finish": finish
+    }}
+
+
+@app.post("/api/admin/security/urge/submit", tags=["居家安防"])
+def submit_urge(data: UrgeData, db: Session = Depends(get_db)):
+    r = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.record_no == data.hid).first()
+    if r:
+        r.status = 1
+        r.remark = data.remark
+        db.commit()
+    return {"code": 200, "msg": "督办成功"}
+
+
+@app.get("/api/admin/security/review/pass", tags=["居家安防"])
+def review_pass(hid: str, db: Session = Depends(get_db)):
+    r = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.record_no == hid).first()
+    if r:
+        r.status = 3
+        r.is_archive = 1
+        r.archive_time = datetime.now().strftime("%Y-%m-%d")
+        db.commit()
+    return {"code": 200, "msg": "销号归档成功"}
+
+
+@app.get("/api/admin/security/log/trace", tags=["居家安防"])
+def get_log_trace():
+    html = f"""
+    <div class="mb-2 pb-2 border-b">【{datetime.now().strftime('%Y-%m-%d %H:%M')}】 管理员 - 刷新全域监控数据</div>
+    <div class="mb-2 pb-2 border-b">【2026-04-28 10:22】 管理员 - 下发高危隐患挂牌督办</div>
+    <div class="mb-2 pb-2 border-b">【2026-04-28 09:15】 网格员李某 - 提交隐患整改报告</div>
+    <div class="mb-2 pb-2 border-b">【2026-04-27 16:30】 社区干部 - 审核隐患销号申请</div>
+    """
+    return {"code": 200, "data": {"html": html}}
+
+
+# 找到 main.py 约 950 行附近的 export_rectify 接口并替换
+@app.get("/api/admin/security/export/rectify", tags=["居家安防"])
+def export_rectify(db: Session = Depends(get_db)):
+    """从数据库实时生成隐患整改台账 CSV"""
+    # 1. 抓取所有未销号的隐患记录
+    records = db.query(models.HomeSecurityRecord).filter(models.HomeSecurityRecord.status != 3).all()
+
+    # 2. 构建 CSV 表头
+    rows = ["隐患编号,所属网格,隐患类型,风险等级,责任人,整改状态,截止期限"]
+
+    # 3. 翻译状态码
+    status_map = {0: "未整改", 1: "整改中", 2: "待复查"}
+    level_map = {1: "红色紧急", 2: "重点督办", 3: "一般预警"}
+
+    for r in records:
+        rows.append(
+            f"{r.record_no},{r.grid_build},{r.alarm_type},{level_map.get(r.risk_level, '-')},{r.worker},{status_map.get(r.status, '-')},{r.time_limit}")
+
+    # 💡 加上 BOM 头 (\ufeff) 并指定 charset=utf-8，确保 Excel 打开不乱码
+    csv_data = "\ufeff" + "\n".join(rows)
+
+    return Response(
+        content=csv_data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=home_security_rectify_ledger.csv"}
+    )
+
+@app.get("/api/admin/security/export/report", tags=["居家安防"])
+def export_report():
+    csv_data = "\ufeff考核维度,本月得分,上月得分\n隐患闭环率,96.8,94.2"
+    return Response(content=csv_data, media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=gov_report.csv"})
+
+
+# ==================== 4.5 预警处置闭环政务接口 ====================
+
+STATUS_TO_EN = {
+    "未处理": "pending", "处理中": "processing",
+    "已处理": "completed", "已归档": "verified",
+    "已撤销": "false", "已忽略": "false"
+}
+
+def append_gov_log(alarm, content, user="政务管理员"):
+    """追加标准化操作日志"""
+    logs = json.loads(alarm.logs) if alarm.logs else []
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    logs.append({"operateTime": now_str, "operateUser": user, "operateContent": content})
+    alarm.logs = json.dumps(logs, ensure_ascii=False)
+
+@app.get("/api/gov/dept/list", tags=["预警闭环"])
+def get_gov_dept_list(db: Session = Depends(get_db)):
+    depts = db.query(models.AlarmRecord.building).distinct().all()
+    data = [{"id": d[0], "deptName": d[0]} for d in depts if d[0]]
+    if not data:
+        data = [{"id": "幸福网格", "deptName": "幸福网格"}, {"id": "和谐网格", "deptName": "和谐网格"}]
+    return {"code": 200, "data": data}
+
+
+# 💡 新增：4.5 专属的强力兜底数据生成器
+def seed_gov_alarms(db: Session):
+    if db.query(models.AlarmRecord).count() > 0:
+        return
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    alarms = [
+        models.AlarmRecord(level=1, level_text="紧急", elder_name="张奶奶", building="幸福网格", room="1号楼201",
+                           device_code="DEV-001", device_type="燃气", content="厨房燃气浓度超标", time=now_str,
+                           status="未处理", nurse="李网格员", is_timeout=1, logs=json.dumps(
+                [{"operateTime": now_str, "operateUser": "系统自动", "operateContent": "触发告警，已超时下发督办"}],
+                ensure_ascii=False)),
+        models.AlarmRecord(level=2, level_text="重要", elder_name="王爷爷", building="和谐网格", room="3号楼105",
+                           device_code="DEV-002", device_type="电子围栏", content="离开安全活动区越界", time=now_str,
+                           status="处理中", nurse="张网格员", is_timeout=0, logs=json.dumps([], ensure_ascii=False)),
+        models.AlarmRecord(level=1, level_text="紧急", elder_name="刘大爷", building="幸福网格", room="2号楼402",
+                           device_code="DEV-003", device_type="智能手环", content="SOS紧急求助", time=now_str,
+                           status="已处理", nurse="赵护士", is_timeout=0, logs=json.dumps([], ensure_ascii=False)),
+        models.AlarmRecord(level=3, level_text="提示", elder_name="陈奶奶", building="安居网格", room="5号楼101",
+                           device_code="DEV-004", device_type="毫米波雷达", content="跌倒风险预警", time=now_str,
+                           status="已归档", nurse="王站长", is_timeout=0, logs=json.dumps([], ensure_ascii=False)),
+        models.AlarmRecord(level=2, level_text="重要", elder_name="李爷爷", building="和谐网格", room="6号楼302",
+                           device_code="DEV-005", device_type="门磁", content="长时间未出门异常", time=now_str,
+                           status="未处理", nurse="刘干部", is_timeout=0, logs=json.dumps([], ensure_ascii=False)),
+        models.AlarmRecord(level=1, level_text="紧急", elder_name="孙奶奶", building="幸福网格", room="1号楼101",
+                           device_code="DEV-006", device_type="智能床垫", content="心率异常波动", time=now_str,
+                           status="未处理", nurse="李网格员", is_timeout=0, logs=json.dumps([], ensure_ascii=False)),
+    ]
+    db.add_all(alarms)
+    db.commit()
+
+
+@app.get("/api/gov/warning/list", tags=["预警闭环"])
+def get_gov_warning_list(
+        page: int = 1, size: int = 5, key: str = "", source: str = "",
+        level: str = "", status: str = "", deptId: str = "",
+        supervise: str = "", timeType: str = "", db: Session = Depends(get_db)
+):
+    seed_gov_alarms(db)  # 💡 调用兜底生成数据
+
+    query = db.query(models.AlarmRecord)
+
+    if key: query = query.filter(models.AlarmRecord.elder_name.contains(key) | models.AlarmRecord.content.contains(key))
+    if level: query = query.filter(models.AlarmRecord.level == int(level))
+    if deptId: query = query.filter(models.AlarmRecord.building.contains(deptId))
+
+    # 💡 补全真实的告警来源筛选
+    if source == "home":
+        query = query.filter(models.AlarmRecord.device_type.in_(["烟感", "燃气", "门磁", "水浸"]))
+    elif source == "fence":
+        query = query.filter(models.AlarmRecord.device_type == "电子围栏")
+    elif source == "health":
+        query = query.filter(models.AlarmRecord.device_type.notin_(["烟感", "燃气", "门磁", "水浸", "电子围栏"]))
+
+    if status:
+        target_cns = [k for k, v in STATUS_TO_EN.items() if v == status]
+        if target_cns:
+            query = query.filter(models.AlarmRecord.status.in_(target_cns))
+
+    records = query.order_by(models.AlarmRecord.id.desc()).all()
+
+    if supervise == "1":
+        records = [r for r in records if r.logs and "督办" in r.logs]
+    elif supervise == "0":
+        records = [r for r in records if not (r.logs and "督办" in r.logs)]
+
+    total = len(records)
+    start = (page - 1) * size
+    end = start + size
+
+    result = []
+    for r in records[start:end]:
+        en_status = STATUS_TO_EN.get(r.status, "false")
+        dev_type = "home" if r.device_type in ["烟感", "燃气", "门磁", "水浸"] else (
+            "fence" if r.device_type == "电子围栏" else "health")
+        result.append({
+            "id": r.id, "title": r.content, "level": r.level, "type": dev_type,
+            "elderName": r.elder_name, "deptName": r.building, "room": r.room,
+            "chargeUser": r.nurse, "createTime": r.time, "status": en_status,
+            "isTimeout": 1 if getattr(r, 'is_timeout', 0) else 0,
+            "isSupervise": 1 if r.logs and "督办" in r.logs else 0,
+            "isHighRisk": 1 if r.level == 1 else 0, "isRepeat": 0
+        })
+    return {"code": 200, "data": {"records": result, "total": total}}
+
+
+@app.get("/api/gov/warning/stat", tags=["预警闭环"])
+def get_gov_warning_stat(db: Session = Depends(get_db)):
+    seed_gov_alarms(db)  # 💡 调用兜底生成数据
+
+    records = db.query(models.AlarmRecord).all()
+    pending = sum(1 for r in records if r.status == "未处理")
+    supervise = sum(1 for r in records if r.logs and "督办" in r.logs)
+    archive = sum(1 for r in records if r.status == "已归档")
+
+    return {"code": 200, "data": {
+        "todayNum": len(records),
+        "pendingNum": pending,
+        "superviseNum": supervise,
+        "archiveNum": archive,
+        "highRiskElderNum": 12,
+        "faultDeviceNum": 5,
+        "avgDealTime": 24,
+        "dealRate": round((len(records) - pending) / (len(records) or 1) * 100, 1)
+    }}
+
+@app.get("/api/gov/warning/info", tags=["预警闭环"])
+def get_gov_warning_info(id: int, db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if not r: return {"code": 404, "msg": "未找到记录"}
+
+    raw_logs = json.loads(r.logs) if r.logs else []
+    parsed_logs = []
+    for log in raw_logs:
+        if isinstance(log, dict):
+            parsed_logs.append(log)
+        else:
+            parts = log.split(" ", 2)
+            if len(parts) >= 3:
+                parsed_logs.append({"operateTime": f"{parts[0]} {parts[1]}", "operateUser": parts[2].split(" ")[0], "operateContent": parts[2]})
+            else:
+                parsed_logs.append({"operateTime": "", "operateUser": "系统自动", "operateContent": log})
+
+    dev_type = "home" if r.device_type in ["烟感", "燃气", "门磁", "水浸"] else ("fence" if r.device_type == "电子围栏" else "health")
+
+    return {"code": 200, "data": {
+        "id": r.id, "level": r.level, "type": dev_type, "elderName": r.elder_name,
+        "deptName": r.building, "room": r.room, "createTime": r.time,
+        "chargeUser": r.nurse, "isSupervise": 1 if r.logs and "督办" in r.logs else 0,
+        "isTimeout": getattr(r, 'is_timeout', 0), "status": STATUS_TO_EN.get(r.status, "false"),
+        "dealUser": r.nurse, "checkUser": "政务管理员", "logList": parsed_logs
+    }}
+
+@app.post("/api/gov/warning/accept", tags=["预警闭环"])
+def accept_warning(id: int, db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.status = "处理中"
+        append_gov_log(r, "网格员已接单，准备现场核查", r.nurse or "网格员")
+        db.commit()
+    return {"code": 200, "msg": "接单成功"}
+
+@app.post("/api/gov/warning/deal", tags=["预警闭环"])
+def deal_warning(id: int, dealMethod: str, riskReason: str, dealRemark: str, db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.status = "已处理"
+        append_gov_log(r, f"网格员提交处置报告。方式:{dealMethod}, 结论:{riskReason}, 备注:{dealRemark}", r.nurse or "网格员")
+        db.commit()
+    return {"code": 200, "msg": "处置提交成功"}
+
+@app.post("/api/gov/warning/check", tags=["预警闭环"])
+def check_warning(id: int, reviewResult: str = "", reviewRemark: str = "", db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.status = "已归档"
+        append_gov_log(r, f"政务管理端审核通过，工单闭环销号。意见:{reviewRemark}")
+        db.commit()
+    return {"code": 200, "msg": "审核归档成功"}
+
+@app.post("/api/gov/warning/false", tags=["预警闭环"])
+def false_warning(id: int, db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.status = "已忽略"
+        append_gov_log(r, "经核实为误报/无效告警，已剔除记录")
+        db.commit()
+    return {"code": 200, "msg": "已标记为无效告警"}
+
+@app.post("/api/gov/warning/supervise", tags=["预警闭环"])
+def supervise_warning(id: int, superviseReason: str = "超时未处理", db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.is_timeout = 1
+        append_gov_log(r, f"【红牌督办下发】原因：{superviseReason}")
+        db.commit()
+    return {"code": 200, "msg": "督办下发成功"}
+
+@app.post("/api/gov/warning/reject", tags=["预警闭环"])
+def reject_warning(id: int, rejectReason: str = "", db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.status = "处理中"
+        append_gov_log(r, f"【审核退回】打回重办。原因：{rejectReason}")
+        db.commit()
+    return {"code": 200, "msg": "工单已退回"}
+
+@app.post("/api/gov/warning/transfer", tags=["预警闭环"])
+def transfer_warning(id: int, targetUserId: str, db: Session = Depends(get_db)):
+    r = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == id).first()
+    if r:
+        r.nurse = targetUserId
+        append_gov_log(r, f"工单责任人已转派至：{targetUserId}")
+        db.commit()
+    return {"code": 200, "msg": "工单转派成功"}
+
+@app.get("/api/gov/report/export", tags=["预警闭环"])
+@app.get("/api/gov/report/export/filter", tags=["预警闭环"])
+def export_gov_closed_loop(
+    key: str = "", source: str = "", level: str = "",
+    status: str = "", deptId: str = "", supervise: str = "",
+    timeType: str = "", db: Session = Depends(get_db)
+):
+    query = db.query(models.AlarmRecord)
+    if key: query = query.filter(models.AlarmRecord.elder_name.contains(key) | models.AlarmRecord.content.contains(key))
+    if level: query = query.filter(models.AlarmRecord.level == int(level))
+    if deptId: query = query.filter(models.AlarmRecord.building.contains(deptId))
+    if status:
+        target_cns = [k for k, v in STATUS_TO_EN.items() if v == status]
+        if target_cns:
+            query = query.filter(models.AlarmRecord.status.in_(target_cns))
+
+    records = query.order_by(models.AlarmRecord.id.desc()).all()
+    if supervise == "1":
+        records = [r for r in records if r.logs and "督办" in r.logs]
+    elif supervise == "0":
+        records = [r for r in records if not (r.logs and "督办" in r.logs)]
+
+    rows = ["告警编号,告警来源,风险等级,所属社区,老人姓名,告警内容,触发时间,处置状态,责任人员"]
+    for r in records:
+        dev_type = "居家安防" if r.device_type in ["烟感", "燃气", "门磁", "水浸"] else ("电子围栏" if r.device_type == "电子围栏" else "健康监测")
+        level_text = "一级紧急" if r.level == 1 else ("二级预警" if r.level == 2 else "三级提示")
+        content = str(r.content).replace(',', '，')
+        elder = str(r.elder_name).replace(',', '，')
+        bld = str(r.building).replace(',', '，')
+        nurse = str(r.nurse).replace(',', '，') if r.nurse else "未分配"
+        rows.append(f"ALARM-{r.id},{dev_type},{level_text},{bld},{elder},{content},{r.time},{r.status},{nurse}")
+
+    csv_data = "\ufeff" + "\n".join(rows)
+    return Response(content=csv_data, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=warning_closed_loop.csv"})

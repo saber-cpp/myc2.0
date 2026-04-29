@@ -966,6 +966,15 @@ const API = {
   export: API_HOST + "/api/health-trend/export"
 };
 
+function getParams() {
+  return {
+    timeType: document.getElementById("timeType")?.value || "月度趋势",
+    areaId: document.getElementById("areaId")?.value || "all",
+    ageRange: document.getElementById("ageRange")?.value || "全部年龄段",
+    healthType: document.getElementById("healthType")?.value || "全维度健康"
+  };
+}
+
 // 保存所有图表实例，防止重复渲染报错
 let trendChartInstances = [];
 
@@ -997,15 +1006,29 @@ function saveChart(chart) {
   return chart;
 }
 
-async function fetchApi(url) {
+async function fetchApi(url, params = {}) {
   try {
-    const res = await fetch(url);
+    const finalParams = {
+      ...params,
+      _t: Date.now()
+    };
 
-    if (!res.ok) {
-      throw new Error(`接口状态码：${res.status}`);
-    }
+    const query = new URLSearchParams(finalParams).toString();
+    const fullUrl = `${url}?${query}`;
+
+    console.log("【健康趋势请求】", fullUrl);
+
+    const res = await fetch(fullUrl, {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    if (!res.ok) throw new Error(`接口状态码：${res.status}`);
 
     const data = await res.json();
+
+    console.log("【健康趋势返回】", data);
+
     return data.code === 200 ? data.data : null;
   } catch (e) {
     console.error("健康趋势接口连接失败：", e);
@@ -1021,16 +1044,17 @@ async function getTrendData() {
 
   try {
     const params = getParams();
-const areaParam = params.areaId && params.areaId !== "all"
-  ? `?area=${encodeURIComponent(params.areaId)}`
-  : "";
 
-const overview = await fetchApi(API.overview + areaParam);
-const charts = await fetchApi(API.charts + areaParam);
-const ai = await fetchApi(API.aiSummary + areaParam);
+    const overview = await fetchApi(API.overview, params);
+    const charts = await fetchApi(API.charts, params);
+    const ai = await fetchApi(API.aiSummary, params);
 
-    if (!overview || !charts) {
-      throw new Error("后端健康趋势接口返回为空");
+    if (!overview) {
+      throw new Error("overview 接口无有效数据");
+    }
+
+    if (!charts) {
+      throw new Error("charts 接口无有效数据");
     }
 
     renderOverviewCards(overview);
@@ -1041,8 +1065,8 @@ const ai = await fetchApi(API.aiSummary + areaParam);
     }
 
   } catch (err) {
-    console.error("健康趋势渲染失败：", err);
-    alert("健康趋势数据已获取失败或图表渲染出错，请按 F12 查看 Console 报错");
+    console.error("健康趋势加载失败：", err);
+    alert("健康趋势数据获取失败或图表渲染出错，请按 F12 查看 Console 报错");
   } finally {
     hideLoading();
   }
@@ -1336,7 +1360,7 @@ function renderAiForecast(data) {
 // AI健康趋势总结
 // ==============================================
 async function openAiTrend(){
-  const ai = await fetchApi(API.aiSummary);
+  const ai = await fetchApi(API.aiSummary, getParams());
 
   if (!ai || !ai.report) {
     alert("AI健康趋势分析接口连接失败");
@@ -1370,12 +1394,22 @@ function toggleDark(){
   document.body.classList.toggle('dark');
 }
 
-function trendExcelImport(){
-  showLoading();
-  setTimeout(()=>{
-    hideLoading();
-    alert("导入接口已预留，可继续扩展 Excel 历史健康趋势导入");
-  },600);
+function trendExcelImport() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".xlsx,.xls,.csv";
+
+  input.onchange = function () {
+    const file = input.files[0];
+    if (!file) return;
+
+    alert(
+      `已选择文件：${file.name}\n\n` +
+      `当前页面已完成导入入口，后续可接后端 Excel 解析接口。`
+    );
+  };
+
+  input.click();
 }
 
 function exportReport(){
@@ -1428,189 +1462,18 @@ function updateTime(){
 window.onload = function(){
   updateTime();
   setInterval(updateTime, 1000);
+
+  ["timeType", "areaId", "ageRange", "healthType"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("change", getTrendData);
+    }
+  });
+
   getTrendData();
 };
 </script>
-function average(arr) {
-  if (!arr || !arr.length) return 75;
-  return Number((arr.reduce((a, b) => a + Number(b || 0), 0) / arr.length).toFixed(1));
-}
 
-// 图表渲染（全部预留接口）
-function renderVital(data) {
-  saveChart(new Chart(document.getElementById("vitalTrendChart"), {
-    type: "line", fill: true,
-    data: {
-      labels: data.months,
-      datasets: [
-        { label: "收缩压", data: data.sbp, borderColor: "#ef4444" },
-        { label: "血压警戒线", data: Array(data.months.length).fill(130), borderColor: "#ef4444", borderDash: [5,5] },
-        { label: "血糖", data: data.glu, borderColor: "#10b981" },
-        { label: "血糖警戒线", data: Array(data.months.length).fill(6.1), borderColor: "#10b981", borderDash: [5,5] },
-        { label: "健康分", data: data.score, borderColor: "#3b82f6" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  }));
-}
-
-function renderOrgan(data) {
-  new Chart(document.getElementById("organTrendChart"), {
-    type: "radar",
-    data: {
-      labels: data.labels,
-      datasets: [
-        { label: "去年", data: data.lastYear, borderColor: "#999" },
-        { label: "今年", data: data.currentYear, borderColor: "#3b82f6" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderLevel(data) {
-  new Chart(document.getElementById("levelShiftChart"), {
-    type: "bar",
-    data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: ["#10b981","#ef4444","#3b82f6","#f59e0b","#7e22ce"] }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderChronic(data) {
-  new Chart(document.getElementById("chronicChart"), {
-    type: "line", fill: true,
-    data: {
-      labels: data.labels,
-      datasets: [
-        { label: "单一慢病", data: data.single, borderColor: "#3b82f6" },
-        { label: "双慢病", data: data.double, borderColor: "#f59e0b" },
-        { label: "多慢病", data: data.multi, borderColor: "#ef4444" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderAbnormal(data) {
-  new Chart(document.getElementById("abnormalChart"), {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: [
-        { label: "血压异常", data: data.bp, borderColor: "#ef4444" },
-        { label: "血糖异常", data: data.glu, borderColor: "#f59e0b" },
-        { label: "血脂异常", data: data.fat, borderColor: "#7e22ce" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderWarn(data) {
-  new Chart(document.getElementById("warnTrendChart"), {
-    type: "bar",
-    data: {
-      labels: data.months,
-      datasets: [
-        { label: "血压告警", data: data.bp, backgroundColor: "#ef4444" },
-        { label: "血糖告警", data: data.glu, backgroundColor: "#f59e0b" },
-        { label: "心率告警", data: data.hr, backgroundColor: "#3b82f6" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderIntervention(data) {
-  new Chart(document.getElementById("interventionChart"), {
-    type: "line", fill: true,
-    data: {
-      labels: data.months,
-      datasets: [
-        { label: "干预次数", data: data.count, borderColor: "#10b981" },
-        { label: "改善率", data: data.effect, borderColor: "#3b82f6" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderSeason(data) {
-  new Chart(document.getElementById("seasonChart"), {
-    type: "bar",
-    data: {
-      labels: ["春季","夏季","秋季","冬季"],
-      datasets: [
-        { label: "心脑血管", data: data.heart, backgroundColor: "#ef4444" },
-        { label: "代谢异常", data: data.meta, backgroundColor: "#f59e0b" },
-        { label: "综合异常", data: data.all, backgroundColor: "#3b82f6" }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderGroup(data) {
-  new Chart(document.getElementById("ageGroupChart"), {
-    type: "bar",
-    data: { labels: data.ageLabels, datasets: [{ data: data.ageValues, backgroundColor: "#3b82f6" }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-  new Chart(document.getElementById("genderChart"), {
-    type: "doughnut", cutout: "65%",
-    data: { labels: ["男性","女性"], datasets: [{ data: [data.male, data.female], backgroundColor: ["#3b82f6","#f472b6"] }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-  new Chart(document.getElementById("areaChart"), {
-    type: "bar",
-    data: { labels: data.areaLabels, datasets: [{ data: data.areaValues, backgroundColor: "#10b981" }] },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-function renderAiForecast(data) {
-  new Chart(document.getElementById("aiForecastChart"), {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: [
-        { label: "实际值", data: data.real, borderColor: "#3b82f6" },
-        { label: "AI预测", data: data.predict, borderColor: "#10b981", borderDash: [6,6] }
-      ]
-    },
-    options: { responsive: true, maintainAspectRatio: false }
-  });
-}
-
-// ====================== 原有功能保留 ======================
-function toggleSubmenu(el){
-    const sub = el.nextElementSibling;
-    const arrow = el.querySelector('.menu-arrow');
-    sub.style.display = sub.style.display === 'block' ? 'none' : 'block';
-    arrow.classList.toggle('open');
-}
-function toggleDark(){ document.body.classList.toggle('dark'); }
-setInterval(()=>{ document.getElementById('currentTime').innerText = new Date().toLocaleString('zh-CN'); },1000);
-function trendExcelImport(){ showLoading(); setTimeout(()=>{ hideLoading(); alert("导入接口已就绪"); },600); }
-function exportReport(){
-    window.open(API.export, "_blank");
-}
-function printPage(){ window.print(); }
-function resetFilter(){ alert("已重置"); }
-function showLoading(){document.getElementById('loading').style.display='flex';}
-function hideLoading(){document.getElementById('loading').style.display='none';}
-function toggleAllChart(){
-    let box = document.querySelectorAll('.chart-box');
-    box.forEach(item=>{ item.style.display = item.style.display === 'none' ? 'block' : 'none'; });
-}
-function fullChart(btn){ alert('全屏已预留'); }
-function downChart(id){ alert(id+" 图表下载完成"); }
-
-// 初始化默认图表
-window.onload = function(){
-    document.getElementById('currentTime').innerText = new Date().toLocaleString('zh-CN');
-    getTrendData();
-};
 </script>
 </body>
 </html>

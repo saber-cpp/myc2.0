@@ -369,28 +369,27 @@
         </div>
     </div>
     <div class="menu">
-        <a href="#" class="menu-item"><i class="fa fa-home"></i><span>首页总览</span></a>
+        <a href="index9.html" class="menu-item"><i class="fa fa-home"></i><span>首页总览</span></a>
         <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-user"></i><span>老人综合管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
         <div class="submenu">
-            <a href="#" class="submenu-item">老人档案管理</a>
-            <a href="#" class="submenu-item">失能等级评估</a>
-            <a href="#" class="submenu-item">特殊老人管理</a>
-            <a href="#" class="submenu-item">家属绑定管理</a>
-            <a href="#" class="submenu-item">老人台账统计</a>
+            <a href="index2.1.html" class="submenu-item">老人档案管理</a>
+            <a href="index2.2.html" class="submenu-item">失能等级评估</a>
+            <a href="index2.3.html" class="submenu-item">特殊老人管理</a>
+            <a href="index2.4.html" class="submenu-item">家属绑定管理</a>
+            <a href="index2.5.html" class="submenu-item">老人台账统计</a>
         </div>
         <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-heartbeat"></i><span>健康监测管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
         <div class="submenu">
-            <a href="#" class="submenu-item">实时健康数据</a>
-            <a href="#" class="submenu-item">实时预警中心</a>
-            <a href="#" class="submenu-item">慢病专项管理</a>
-            <a href="#" class="submenu-item">用药管理中心</a>
-            <a href="#" class="submenu-item">体检档案记录</a>
-            <a href="#" class="submenu-item">健康趋势分析</a>
+            <a href="index3.1.html" class="submenu-item">实时健康数据</a>
+            <a href="index3.2.html" class="submenu-item">慢病专项管理</a>
+            <a href="index3.3.html" class="submenu-item">用药管理中心</a>
+            <a href="index3.4.html" class="submenu-item">体检档案记录</a>
+            <a href="index3.5.html" class="submenu-item">健康趋势分析</a>
         </div>
-        <div class="menu-item active" onclick="toggleSubmenu(this)"><i class="fa fa-exclamation-triangle"></i><span>安全风险预警</i><i class="fa fa-angle-right menu-arrow open"></i></div>
+        <div class="menu-item active" onclick="toggleSubmenu(this)"><i class="fa fa-exclamation-triangle"></i><span>安全风险预警</span><i class="fa fa-angle-right menu-arrow open"></i></div>
         <div class="submenu" style="display:block;">
             <a href="#" class="submenu-item active">事实告警中心</a>
-            <a href="#" class="submenu-item">跌倒/离床预警</a>
+            <a href="index4.2.html" class="submenu-item">跌倒/离床预警</a>
             <a href="#" class="submenu-item">电子围栏管控</a>
             <a href="#" class="submenu-item">居家安防预警</a>
             <a href="#" class="submenu-item">预警处置闭环</a>
@@ -494,15 +493,8 @@
                 <h2>⚠️ 事实告警中心</h2>
                 <div class="tool-bar">
                     <el-button type="danger" size="small" icon="Monitor" @click="openScreen">实时监控大屏</el-button>
-                    <el-radio-group v-model="userRole" size="small">
-                        <el-radio label="admin">管理员</el-radio>
-                        <el-radio label="nurse">护理员</el-radio>
-                    </el-radio-group>
-                    <el-button size="small" @click="readAll">全部已读</el-button>
-                    <el-switch v-model="soundOpen" active-text="声音提醒" inline-prompt></el-switch>
-                    <el-switch v-model="noticeOpen" active-text="弹窗提醒" inline-prompt></el-switch>
                     <el-button type="primary" icon="Refresh" @click="refresh">刷新</el-button>
-                    <el-button type="success" icon="Download" @click="exportData" v-if="userRole==='admin'">导出</el-button>
+                    <el-button type="success" icon="Download" @click="exportData">导出</el-button>
                 </div>
             </div>
 
@@ -540,15 +532,15 @@
                     <el-option label="已忽略" value="已忽略"></el-option>
                 </el-select>
                 <el-select v-model="query.type" placeholder="告警类型" clearable style="width:130px;">
-                    <el-option label="SOS求助" value="SOS紧急求助"></el-option>
-                    <el-option label="跌倒告警" value="监测到跌倒"></el-option>
-                    <el-option label="离床告警" value="离床未归"></el-option>
-                    <el-option label="围栏告警" value="越界预警"></el-option>
+                    <el-option label="SOS紧急求助" value="SOS紧急求助"></el-option>
+                    <el-option label="监测到跌倒" value="监测到跌倒"></el-option>
+                    <el-option label="离床未归" value="离床未归"></el-option>
+                    <el-option label="心率异常超标" value="心率异常超标"></el-option>
                 </el-select>
                 <el-date-picker v-model="query.startTime" placeholder="开始时间" style="width:160px;" value-format="yyyy-MM-dd HH:mm:ss"></el-date-picker>
                 <el-date-picker v-model="query.endTime" placeholder="结束时间" style="width:160px;" value-format="yyyy-MM-dd HH:mm:ss"></el-date-picker>
                 <el-button type="primary" icon="Search" @click="search">查询</el-button>
-                <el-button icon="Check" @click="batchHandle">一键已处理</el-button>
+                <el-button icon="Check" @click="batchHandle">批量已处理</el-button>
             </div>
 
             <div class="warning-table">
@@ -598,7 +590,7 @@
                             <el-button type="text" size="small" @click="openLocate(scope.row)">位置</el-button>
                             <el-button type="text" size="small" @click="callNurse(scope.row.nursePhone)">拨号</el-button>
                             <el-button type="text" size="small" @click="openLog(scope.row)">日志</el-button>
-                            <el-button type="text" size="small" @click="revokeAlarm(scope.row)" v-if="userRole==='admin'">撤销</el-button>
+                            <el-button type="text" size="small" @click="revokeAlarm(scope.row)">撤销</el-button>
                         </template>
                     </el-table-column>
                 </el-table>
@@ -608,12 +600,12 @@
                         v-model:current-page="page" 
                         v-model:page-size="limit" 
                         layout="total, prev, pager, next, jumper" 
-                        :total="total" background>
+                        :total="total" background
+                        @current-change="handlePageChange">
                     </el-pagination>
                 </div>
             </div>
 
-            <!-- 全屏实时监控大屏 -->
             <div class="screen-modal" id="screenModal">
                 <div style="padding:16px; height:100%;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -624,14 +616,19 @@
                         <div class="screen-box" style="padding:10px;">
                             <div class="box-title">楼栋风险统计</div>
                             <div style="padding:10px;">
-                                <div class="flex justify-between mb-2"><span>一号康养楼</span><span class="text-red-400">告警 6 条</span></div>
-                                <div class="flex justify-between mb-2"><span>二号康养楼</span><span class="text-orange-400">告警 4 条</span></div>
-                                <div class="flex justify-between mb-2"><span>康复中心</span><span class="text-yellow-400">告警 3 条</span></div>
+                                <div v-for="item in stat.buildingStats" :key="item.name" class="flex justify-between mb-2">
+                                    <span>{{ item.name }}</span>
+                                    <span class="text-red-400">告警 {{ item.count }} 条</span>
+                                </div>
+                                <div v-if="!stat.buildingStats || stat.buildingStats.length === 0" class="text-slate-500 text-xs text-center mt-4">暂无风险楼栋</div>
                             </div>
+
                             <div class="box-title mt-4">设备在线状态</div>
                             <div style="padding:10px;">
-                                <div class="flex justify-between mb-2"><span>智能手环</span><span class="text-green-400">在线 128 台</span></div>
-                                <div class="flex justify-between mb-2"><span>毫米波雷达</span><span class="text-green-400">在线 46 台</span></div>
+                                <div v-for="item in stat.deviceStats" :key="item.name" class="flex justify-between mb-2">
+                                    <span>{{ item.name }}</span>
+                                    <span class="text-green-400">在线 {{ item.online }} 台</span>
+                                </div>
                             </div>
                         </div>
                         <div class="screen-box" style="padding:10px;">
@@ -665,21 +662,20 @@
                 </div>
             </div>
 
-            <!-- 派单弹窗 -->
             <el-dialog v-model="orderVisible" title="工单一键派单" width="480px">
                 <el-form label-width="80px">
                     <el-form-item label="指派护理员">
                         <el-select v-model="orderForm.targetNurse" placeholder="选择在岗人员">
-                            <el-option label="张护理员（在岗）" value="张护理员"></el-option>
-                            <el-option label="李护理员（在岗）" value="李护理员"></el-option>
-                            <el-option label="王护理员（休息）" value="王护理员"></el-option>
+                            <el-option label="张护理员" value="张护理员"></el-option>
+                            <el-option label="李护理员" value="李护理员"></el-option>
+                            <el-option label="王管理员" value="王管理员"></el-option>
                         </el-select>
                     </el-form-item>
                     <el-form-item label="紧急程度">
                         <el-radio-group v-model="orderForm.orderLevel">
-                            <el-radio label="普通"></el-el-radio>
-                            <el-radio label="加急"></el-el-radio>
-                            <el-radio label="特急"></el-el-radio>
+                            <el-radio label="普通"></el-radio>
+                            <el-radio label="加急"></el-radio>
+                            <el-radio label="特急"></el-radio>
                         </el-radio-group>
                     </el-form-item>
                     <el-form-item label="派单备注">
@@ -692,7 +688,6 @@
                 </template>
             </el-dialog>
 
-            <!-- 告警详情 -->
             <el-dialog v-model="detailVisible" title="告警详情" width="520px">
                 <div v-if="detailData" class="space-y-2 text-sm">
                     <div><strong>老人姓名：</strong>{{ detailData.elderName }}</div>
@@ -709,7 +704,6 @@
                 </div>
             </el-dialog>
 
-            <!-- 处置记录 -->
             <el-dialog v-model="handleVisible" title="告警处置记录" width="500px">
                 <el-form label-width="80px">
                     <el-form-item label="处置人员">
@@ -729,7 +723,6 @@
                 </template>
             </el-dialog>
 
-            <!-- 老人档案 -->
             <el-dialog v-model="elderVisible" title="老人基础档案" width="460px">
                 <div class="text-sm space-y-2">
                     <div><strong>姓名：</strong> {{ elderInfo.name }}</div>
@@ -741,15 +734,13 @@
                 </div>
             </el-dialog>
 
-            <!-- 操作日志 -->
             <el-dialog v-model="logVisible" title="操作日志记录" width="480px">
-                <div class="text-sm space-y-2 wrap-content" v-if="logList.length">
-                    <div v-for="item in logList" :key="item.id">• {{ item }}</div>
+                <div class="text-sm space-y-2 wrap-content" v-if="logList && logList.length">
+                    <div v-for="(item, index) in logList" :key="index">• {{ item }}</div>
                 </div>
                 <div v-else class="text-gray-400">暂无操作记录</div>
             </el-dialog>
 
-            <!-- 位置定位 -->
             <el-dialog v-model="locateVisible" title="📍 告警位置定位" width="400px">
                 <div class="space-y-3 text-sm">
                     <div><strong>楼栋：</strong> {{ locateInfo.building }}</div>
@@ -771,15 +762,16 @@
     function toggleSubmenu(el) {
         const submenu = el.nextElementSibling;
         const arrow = el.querySelector('.menu-arrow');
-        submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
-        arrow.classList.toggle('open');
+        if (submenu) submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
+        if (arrow) arrow.classList.toggle('open');
     }
 
     function updateTime() {
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
         const str = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-        document.getElementById('currentTime').innerText = str;
+        const el = document.getElementById('currentTime');
+        if (el) el.innerText = str;
     }
     updateTime();
     setInterval(updateTime, 1000);
@@ -791,42 +783,33 @@
             const map = {云:"fa-cloud",雨:"fa-rain",雪:"fa-snow-o",雾:"fa-fog"};
             let icon = "fa-sun-o";
             for(let k in map) if(data.type.includes(k)) icon = map[k];
-            document.querySelector("#navWeather i").className = `fa ${icon}`;
-            document.querySelector("#navWeather span").innerText = `${data.wd}℃ ${data.type}`;
+            const iEl = document.querySelector("#navWeather i");
+            const sEl = document.querySelector("#navWeather span");
+            if (iEl) iEl.className = `fa ${icon}`;
+            if (sEl) sEl.innerText = `${data.wd}℃ ${data.type}`;
         } catch(e) {
-            document.querySelector("#navWeather span").innerText = "26℃ 多云";
+            const sEl = document.querySelector("#navWeather span");
+            if (sEl) sEl.innerText = "26℃ 多云";
         }
     }
     getWeather();
 
-    const alarmAudio = new Audio("https://www.w3school.com.cn/i/horse.ogg");
     let autoRefreshTimer = null;
+    let mainPieChart = null; 
+    let mainLineChart = null; 
     let screenPieChart = null;
     let screenLineChart = null;
 
-    const { createApp, ref, reactive, computed, onMounted, onUnmounted } = Vue;
+    const { createApp, ref, reactive, computed, onMounted, onUnmounted, watch } = Vue; 
     createApp({
         setup() {
             const loading = ref(false);
-            const soundOpen = ref(true);
-            const noticeOpen = ref(true);
             const activeTab = ref("real");
             const emptyText = ref("暂无数据");
-            const userRole = ref("admin");
 
-            const stat = reactive({ 
-                red:6, orange:14, yellow:9, total:29,
-                handleRate: 65.52
-            });
-            const newWarning = ref("505房间 李建国 监测到跌倒");
-
-            const warningList = ref([
-                { id:1, level:1, levelText:"紧急", elderName:"张桂兰", building:"一号康养楼", room:"302房间", deviceCode:"DEV2026042701", deviceType:"智能手环", content:"SOS紧急求助", time:"2026-04-27 15:35:22", duration:"28分钟", status:"未处理", nurse:"张护理员", nursePhone:"13800011111", isTimeout:true, isRead:false, log:["2026-04-27 15:35:22 系统自动生成告警"] },
-                { id:2, level:1, levelText:"紧急", elderName:"李建国", building:"一号康养楼", room:"505房间", deviceCode:"DEV2026042702", deviceType:"毫米波雷达", content:"监测到跌倒", time:"2026-04-27 15:33:10", duration:"25分钟", status:"未处理", nurse:"李护理员", nursePhone:"13800022222", isTimeout:false, isRead:false, log:["2026-04-27 15:33:10 系统自动生成告警"] },
-                { id:3, level:2, levelText:"重要", elderName:"王秀英", building:"二号康养楼", room:"201房间", deviceCode:"DEV2026042703", deviceType:"智能床垫", content:"心率异常超标", time:"2026-04-27 15:30:05", duration:"22分钟", status:"处理中", nurse:"王护理员", nursePhone:"13800033333", isTimeout:false, isRead:true, log:["2026-04-27 15:30:05 系统自动生成告警","2026-04-27 15:38:12 管理员开始处置"] },
-                { id:4, level:2, levelText:"重要", elderName:"赵天明", building:"康复中心", room:"408房间", deviceCode:"DEV2026042704", deviceType:"门禁网关", content:"独居超时未活动", time:"2026-04-27 15:25:18", duration:"18分钟", status:"未处理", nurse:"张护理员", nursePhone:"13800011111", isTimeout:true, isRead:false, log:["2026-04-27 15:25:18 系统自动生成告警"] },
-                { id:5, level:3, levelText:"提醒", elderName:"刘淑珍", building:"二号康养楼", room:"106房间", deviceCode:"DEV2026042705", deviceType:"智能手环", content:"智能手环电量过低", time:"2026-04-27 15:20:33", duration:"12分钟", status:"已处理", nurse:"李护理员", nursePhone:"13800022222", isTimeout:false, isRead:true, log:["2026-04-27 15:20:33 系统自动生成告警","2026-04-27 15:26:10 完成处置关闭告警"] },
-            ]);
+            const stat = reactive({ red:0, orange:0, yellow:0, total:0, handleRate:100.0, buildingStats: [], deviceStats: [] });
+            const newWarning = ref("");
+            const warningList = ref([]);
 
             const tableList = computed(()=>{
                 return warningList.value.sort((a,b)=>{
@@ -834,9 +817,9 @@
                     if(a.status !== b.status) return a.status==="未处理" ? -1 : 1;
                     return 0;
                 })
-            })
+            });
 
-            const total = ref(50);
+            const total = ref(0);
             const page = ref(1);
             const limit = ref(10);
             const query = reactive({ name:'', building:'', status:'', type:'', startTime:'', endTime:'' });
@@ -848,218 +831,160 @@
             const logVisible = ref(false);
             const logList = ref([]);
             const handleVisible = ref(false);
-            const handleForm = reactive({ user:'', remark:'' });
+            const handleForm = reactive({ user:'管理员', remark:'' });
             const orderVisible = ref(false);
             const currentRow = ref(null);
             const orderForm = reactive({ targetNurse:"", orderLevel:"普通", orderRemark:"" });
             const locateVisible = ref(false);
             const locateInfo = ref({});
 
-            let selected = ref([]);
+            const selected = ref([]);
 
-            // 打开大屏
+            const loadAlarms = async () => {
+                try {
+                    const params = new URLSearchParams({
+                        name: query.name || '',
+                        building: query.building || '',
+                        status: query.status || '',
+                        type: query.type || '',
+                        tab: activeTab.value,   
+                        page: page.value,       
+                        limit: limit.value
+                    });
+                    const res = await fetch(`http://127.0.0.1:8000/api/alarms/list?${params}`);
+                    const json = await res.json();
+                    
+                    if (json.code === 200) {
+                        warningList.value = json.data;
+                        total.value = json.total; 
+                        
+                        stat.red = json.stats.red;
+                        stat.orange = json.stats.orange;
+                        stat.yellow = json.stats.yellow;
+                        stat.total = json.stats.total;
+                        stat.handleRate = json.stats.handleRate;
+                        stat.buildingStats = json.stats.buildingStats || [];
+                        stat.deviceStats = json.stats.deviceStats || [];
+                        
+                        const unhandled = json.data.filter(item => item.status === '未处理');
+                        if (unhandled.length > 0) {
+                            newWarning.value = `${unhandled[0].room} ${unhandled[0].elderName} ${unhandled[0].content}`;
+                        } else {
+                            newWarning.value = "";
+                        }
+
+                        if (json.charts) {
+                            if(mainPieChart) {
+                                mainPieChart.data.datasets[0].data = json.charts.pie;
+                                mainPieChart.update();
+                            }
+                            if(mainLineChart) {
+                                mainLineChart.data.datasets[0].data = json.charts.line;
+                                mainLineChart.update();
+                            }
+                            if(screenPieChart) {
+                                screenPieChart.data.datasets[0].data = json.charts.pie;
+                                screenPieChart.update();
+                            }
+                            if(screenLineChart) {
+                                screenLineChart.data.datasets[0].data = json.charts.line;
+                                screenLineChart.update();
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error("加载后端告警数据失败：", e);
+                }
+            };
+
+            const handlePageChange = (val) => {
+                page.value = val;
+                loadAlarms();
+            };
+
+            watch(activeTab, (newVal) => {
+                page.value = 1; 
+                loadAlarms();
+            });
+
+            const callAction = async (id, actionType, user, remark, successMsg) => {
+                try {
+                    const res = await fetch(`http://127.0.0.1:8000/api/alarms/${id}/action?action=${actionType}`, {
+                        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ user, remark })
+                    });
+                    const json = await res.json();
+                    if (json.code === 200) {
+                        if (successMsg) ElMessage.success(successMsg);
+                        loadAlarms(); 
+                    }
+                } catch (e) {
+                    ElMessage.error("操作失败，请检查网络");
+                }
+            };
+
             const openScreen = () => {
                 document.getElementById('screenModal').style.display = 'block';
                 setTimeout(()=>{
                     if(screenPieChart) screenPieChart.destroy();
                     if(screenLineChart) screenLineChart.destroy();
+                    
+                    const pieData = mainPieChart ? mainPieChart.data.datasets[0].data : [0,0,0,0];
+                    const lineData = mainLineChart ? mainLineChart.data.datasets[0].data : [0,0,0,0,0,0];
 
                     screenPieChart = new Chart(document.getElementById('screenPie'), {
-                        type:'pie',
-                        data:{labels:['SOS','跌倒','离床','围栏'],datasets:[{data:[6,5,4,3],backgroundColor:['#f53f3f','#ff7d00','#ffaa00','#00b4ff']}]}
+                        type:'pie', 
+                        data:{labels:['SOS求助', '跌倒告警', '离床告警', '其他类型'],datasets:[{data:pieData, backgroundColor:['#f53f3f','#ff7d00','#ffaa00','#00b4ff']}]},
+                        options: { responsive:true, maintainAspectRatio:false }
                     });
                     screenLineChart = new Chart(document.getElementById('screenLine'), {
-                        type:'line',
-                        data:{labels:['0时','4时','8时','12时','16时','20时'],datasets:[{data:[2,3,5,8,6,4],borderColor:'#00d4ff',fill:true,backgroundColor:'rgba(0,180,255,0.1)'}]}
+                        type:'line', 
+                        data:{labels:['-4时','-3时','-2时','-1时','半时前','当前'],datasets:[{label:"告警数量", data:lineData, borderColor:'#00d4ff',fill:true,backgroundColor:'rgba(0,180,255,0.1)', tension: 0.4}]},
+                        options: { responsive:true, maintainAspectRatio:false, plugins:{legend:false}, scales:{x:{ticks:{color:'#fff'}},y:{ticks:{color:'#fff'},grid:{color:'rgba(255,255,255,0.1)'}}} }
                     });
                 },300);
             };
-            const closeScreen = () => {
-                document.getElementById('screenModal').style.display = 'none';
-            };
+            
+            const closeScreen = () => { document.getElementById('screenModal').style.display = 'none'; };
 
-            // 播放告警音
-            const playSound = () => {
-                if(!soundOpen.value) return;
-                alarmAudio.currentTime = 0;
-                alarmAudio.play().catch(()=>{});
-            };
+            const search = () => { loading.value = true; page.value = 1; loadAlarms().then(() => { loading.value = false; ElMessage.success("查询完成"); }); };
+            const refresh = () => { loading.value = true; loadAlarms().then(() => { loading.value = false; ElMessage.success("实时数据已刷新"); }); };
+            const exportData = () => { window.open('http://127.0.0.1:8000/api/alarms/export', '_blank'); ElMessage.success("告警数据正在导出..."); };
 
-            // 桌面通知
-            const showDesktopNotice = (msg) => {
-                if(!noticeOpen.value) return;
-                if(!("Notification" in window)) return;
-                               if(Notification.permission === "granted"){
-                    new Notification("智护颐年 · 告警提醒",{
-                        body:msg,
-                        icon:"https://cdn-icons-png.flaticon.com/512/1005/1005141.png"
-                    });
-                }else if(Notification.permission !== "denied"){
-                    Notification.requestPermission();
-                }
-            };
-
-            // 自动刷新告警数据
-            const autoRefreshData = () => {
-                loading.value = true;
-                setTimeout(()=>{
-                    newWarning.value = "505房间 李建国 监测到跌倒";
-                    playSound();
-                    showDesktopNotice(newWarning.value);
-                    loading.value = false;
-                },400);
-            };
-
-            // 全部标记已读
-            const readAll = () => {
-                warningList.value.forEach(item=>item.isRead = true);
-                ElMessage.success("全部标记为已读");
-            };
-
-            // 查询筛选
-            const search = () => {
-                loading.value = true;
-                setTimeout(()=>{ 
-                    loading.value = false; 
-                    ElMessage.success("查询完成"); 
-                },600)
-            };
-
-            // 手动刷新
-            const refresh = () => { 
-                loading.value = true;
-                setTimeout(()=>{ 
-                    loading.value = false; 
-                    playSound(); 
-                    ElMessage.success("实时数据已刷新"); 
-                },500)
-            };
-
-            // 导出数据
-            const exportData = () => {
-                ElMessage.success("告警数据导出成功");
-            };
-
-            // 处理告警
-            const handle = (row) => { 
-                row.isRead = true; 
-                detailData.value = row; 
-                handleForm.user = ""; 
-                handleForm.remark = ""; 
-                handleVisible.value = true; 
-            };
-
-            // 提交处置记录
+            const handle = (row) => { detailData.value = row; handleForm.user = '管理员'; handleForm.remark = ""; handleVisible.value = true; };
             const submitHandle = () => {
-                if(!handleForm.user) return ElMessage.warning("请选择处置人员");
-                detailData.value.status = "处理中";
-                detailData.value.log.push(`${new Date().toLocaleString()} ${handleForm.user} 提交处置记录：${handleForm.remark}`);
+                callAction(detailData.value.id, 'handle', handleForm.user, handleForm.remark, "处置记录提交成功");
                 handleVisible.value = false;
-                ElMessage.success("处置记录提交成功");
             };
 
-            // 关闭告警
-            const closeAlarm = (row) => { 
-                row.status = "已处理"; 
-                row.isRead = true; 
-                row.log.push(`${new Date().toLocaleString()} 管理员关闭告警`); 
-                ElMessage.success("告警已闭环关闭"); 
-            };
+            const closeAlarm = (row) => callAction(row.id, 'close', '管理员', '', "告警已闭环关闭");
+            const ignoreAlarm = (row) => callAction(row.id, 'ignore', '管理员', '', "已标记为误报忽略");
+            const revokeAlarm = (row) => callAction(row.id, 'revoke', '管理员', '', "告警已撤销");
 
-            // 忽略误报
-            const ignoreAlarm = (row) => { 
-                row.status = "已忽略"; 
-                row.isRead = true; 
-                row.log.push(`${new Date().toLocaleString()} 管理员标记为误报忽略`); 
-                ElMessage.info("已标记为误报忽略"); 
-            };
-
-            // 撤销告警
-            const revokeAlarm = (row) => { 
-                row.status = "已撤销"; 
-                row.isRead = true; 
-                row.log.push(`${new Date().toLocaleString()} 管理员撤销本次告警`); 
-                ElMessage.warning("告警已撤销"); 
-            };
-
-            // 创建工单
-            const createWorkOrder = (row) => { 
-                currentRow.value = row; 
-                orderForm.targetNurse = ""; 
-                orderForm.orderLevel = "普通"; 
-                orderForm.orderRemark = `【${row.levelText}告警】${row.content}，请尽快上门处置`; 
-                orderVisible.value = true; 
-            };
-
-            // 提交派单
+            const createWorkOrder = (row) => { currentRow.value = row; orderForm.targetNurse = ""; orderForm.orderLevel = "普通"; orderForm.orderRemark = `【${row.levelText}告警】${row.content}，请尽快上门处置`; orderVisible.value = true; };
             const submitOrder = () => {
                 if(!orderForm.targetNurse) return ElMessage.warning("请选择指派护理员");
-                currentRow.value.log.push(`${new Date().toLocaleString()} 已生成${orderForm.orderLevel}工单，派单至：${orderForm.targetNurse}`);
-                currentRow.value.status = "已派单";
+                callAction(currentRow.value.id, 'dispatch', '管理员', `已生成${orderForm.orderLevel}工单，派单至：${orderForm.targetNurse}`, "工单派发成功");
                 orderVisible.value = false;
-                ElMessage.success("工单派单成功，已推送至护理员");
             };
 
-            // 打开告警详情
-            const openDetail = (row) => { 
-                row.isRead = true; 
-                detailData.value = row; 
-                detailVisible.value = true; 
-            };
+            const openDetail = (row) => { detailData.value = row; detailVisible.value = true; if (!row.isRead) callAction(row.id, 'read', '系统', '', ''); };
+            const openElder = (row) => { elderInfo.value = { name: row.elderName, age: "78", gender: "男", illness: "高血压、骨质疏松、慢性病", phone: "13800138000", nurseLevel: "一级专业护理" }; elderVisible.value = true; };
+            const openLog = (row) => { logList.value = row.log || []; logVisible.value = true; };
+            const openLocate = (row) => { locateInfo.value = { building: row.building, room: row.room, content: row.content, time: row.time }; locateVisible.value = true; };
+            const callNurse = (phone) => { window.open(`tel:${phone}`); ElMessage.success("已启动拨号：" + phone); };
 
-            // 打开老人档案
-            const openElder = (row) => {
-                elderInfo.value = {
-                    name: row.elderName, 
-                    age: "78", 
-                    gender: "男", 
-                    illness: "高血压、骨质疏松、慢性病", 
-                    phone: "13800138000", 
-                    nurseLevel: "一级专业护理"
-                };
-                elderVisible.value = true;
-            };
-
-            // 打开操作日志
-            const openLog = (row) => { 
-                logList.value = row.log; 
-                logVisible.value = true; 
-            };
-
-            // 打开定位
-            const openLocate = (row) => {
-                locateInfo.value = {
-                    building: row.building,
-                    room: row.room,
-                    content: row.content,
-                    time: row.time
-                };
-                locateVisible.value = true;
-            };
-
-            // 一键拨号
-            const callNurse = (phone) => {
-                window.open(`tel:${phone}`);
-                ElMessage.success("已启动拨号：" + phone);
-            };
-
-            // 表格多选事件
-            const handleSelectionChange = (val) => {
-                selected.value = val;
-            };
-
-            // 批量处理
-            const batchHandle = () => {
+            const handleSelectionChange = (val) => { selected.value = val; };
+            const batchHandle = async () => {
                 if(selected.value.length === 0) return ElMessage.warning("请先勾选告警数据");
-                selected.value.forEach(item => {
-                    item.status = "已处理"; 
-                    item.isRead = true; 
-                    item.log.push(`${new Date().toLocaleString()} 批量一键处置完成`);
-                });
-                ElMessage.success("批量处置完成");
+                loading.value = true;
+                for(let item of selected.value) {
+                    await fetch(`http://127.0.0.1:8000/api/alarms/${item.id}/action?action=close`, {
+                        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ user: '管理员', remark: "批量处理完成" })
+                    });
+                }
+                loading.value = false; ElMessage.success("批量处置完成"); loadAlarms();
             };
 
-            // 表格行样式（紧急告警闪烁）
             const getRowClassName = ({row}) => {
                 let cls = "";
                 if(row.level === 1 && row.status === "未处理") cls += " blink-line blink-red";
@@ -1067,52 +992,21 @@
                 return cls;
             };
 
-            // 页面加载初始化
             onMounted(() => {
-                // 15秒自动刷新
-                autoRefreshTimer = setInterval(autoRefreshData, 15000);
-
-                // 饼图
-                new Chart(document.getElementById('pieChart'), {
-                    type: 'pie',
-                    data: { 
-                        labels: ['SOS求助', '跌倒告警', '离床告警', '围栏越界'], 
-                        datasets: [{ 
-                            data: [6,5,4,3], 
-                            backgroundColor: ['#f43f5e','#fb923c','#facc15','#38bdf8'] 
-                        }] 
-                    },
-                    options:{responsive:true,maintainAspectRatio:false}
-                });
-
-                // 折线图
-                new Chart(document.getElementById('lineChart'), {
-                    type: 'line',
-                    data: { 
-                        labels: ['0时','4时','8时','12时','16时','20时'], 
-                        datasets: [{ 
-                            label:"告警数量", 
-                            data: [2,3,5,8,6,4], 
-                            borderColor: '#3b82f6', 
-                            tension: 0.4, 
-                            fill:true, 
-                            backgroundColor:"rgba(59,130,246,0.1)"
-                        }] 
-                    },
-                    options:{responsive:true,maintainAspectRatio:false}
-                });
+                mainPieChart = new Chart(document.getElementById('pieChart'), { type: 'pie', data: { labels: ['SOS求助', '跌倒告警', '离床告警', '其他类型'], datasets: [{ data: [0,0,0,0], backgroundColor: ['#f43f5e','#fb923c','#facc15','#38bdf8'] }] }, options:{responsive:true,maintainAspectRatio:false} });
+                mainLineChart = new Chart(document.getElementById('lineChart'), { type: 'line', data: { labels: ['-4时','-3时','-2时','-1时','半时前','当前'], datasets: [{ label:"告警数量", data: [0,0,0,0,0,0], borderColor: '#3b82f6', tension: 0.4, fill:true, backgroundColor:"rgba(59,130,246,0.1)"}] }, options:{responsive:true,maintainAspectRatio:false} });
+                
+                loadAlarms(); 
+                autoRefreshTimer = setInterval(() => { loadAlarms(); }, 5000); 
             });
 
-            // 页面销毁清除定时器
-            onUnmounted(() => {
-                clearInterval(autoRefreshTimer);
-            });
+            onUnmounted(() => { clearInterval(autoRefreshTimer); });
 
             return { 
-                loading, soundOpen, noticeOpen, activeTab, stat, newWarning, warningList, tableList, page, limit, total, query, 
-                detailVisible, detailData, elderVisible, elderInfo, logVisible, logList, handleVisible, handleForm, orderVisible, orderForm, userRole,
-                locateVisible, locateInfo,
-                openScreen, closeScreen, readAll, search, refresh, exportData, handle, submitHandle, closeAlarm, ignoreAlarm, revokeAlarm, createWorkOrder, submitOrder,
+                loading, activeTab, stat, newWarning, warningList, tableList, page, limit, total, query, 
+                detailVisible, detailData, elderVisible, elderInfo, logVisible, logList, handleVisible, handleForm, orderVisible, orderForm,
+                locateVisible, locateInfo, handlePageChange, 
+                openScreen, closeScreen, search, refresh, exportData, handle, submitHandle, closeAlarm, ignoreAlarm, revokeAlarm, createWorkOrder, submitOrder,
                 openDetail, openElder, openLog, openLocate, callNurse, handleSelectionChange, batchHandle, getRowClassName, emptyText
             };
         }
