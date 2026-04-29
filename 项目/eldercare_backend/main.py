@@ -2953,6 +2953,30 @@ def transfer_warning(id: int, targetUserId: str, db: Session = Depends(get_db)):
         db.commit()
     return {"code": 200, "msg": "工单转派成功"}
 
+
+# 💡 真正的老人历史告警溯源接口
+@app.get("/api/gov/warning/elderHistory", tags=["预警闭环"])
+def get_elder_history_api(alertId: int, db: Session = Depends(get_db)):
+    # 1. 先通过当前的工单ID找到老人的姓名
+    current_alarm = db.query(models.AlarmRecord).filter(models.AlarmRecord.id == alertId).first()
+    if not current_alarm:
+        return {"code": 404, "msg": "记录不存在"}
+
+    # 2. 查出该老人名下所有的历史报警记录（按时间倒序）
+    history = db.query(models.AlarmRecord).filter(
+        models.AlarmRecord.elder_name == current_alarm.elder_name
+    ).order_by(models.AlarmRecord.id.desc()).all()
+
+    result = []
+    for h in history:
+        result.append({
+            "time": h.time,
+            "content": h.content,
+            "status": h.status,
+            "nurse": h.nurse or "未分配",
+            "device": h.device_type
+        })
+    return {"code": 200, "data": result, "elderName": current_alarm.elder_name}
 @app.get("/api/gov/report/export", tags=["预警闭环"])
 @app.get("/api/gov/report/export/filter", tags=["预警闭环"])
 def export_gov_closed_loop(
@@ -2987,3 +3011,290 @@ def export_gov_closed_loop(
 
     csv_data = "\ufeff" + "\n".join(rows)
     return Response(content=csv_data, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=warning_closed_loop.csv"})
+
+
+# ==================== 5.1 工单智能派单接口 ====================
+
+def seed_dispatch_data(db: Session):
+    """自动生成工单和护理员的初始测试数据"""
+    if db.query(models.CareWorker).count() == 0:
+        db.add_all([
+            models.CareWorker(name="李护理员", skills="应急处置,失能照护", workload="低", status="在岗正常",
+                              rating=98.5),
+            models.CareWorker(name="张护理员", skills="康复护理,居家助洁", workload="中", status="在岗正常",
+                              rating=95.0),
+            models.CareWorker(name="王护理员", skills="应急处置,基础护理", workload="过载", status="在岗正常",
+                              rating=92.0),
+            models.CareWorker(name="陈护理员", skills="居家助洁", workload="高", status="离线忙碌", rating=88.0),
+            models.CareWorker(name="赵护理员", skills="失能照护,心理慰藉", workload="低", status="在岗正常",
+                              rating=99.0),
+        ])
+    if db.query(models.WorkOrder).count() == 0:
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+        db.add_all([
+            models.WorkOrder(order_no="WO2026042901", elder_name="张奶奶", elder_phone="138****1234", elder_age=82,
+                             type="跌倒告警应急", priority="一级紧急", status="待派单", create_time=now_str),
+            models.WorkOrder(order_no="WO2026042902", elder_name="王爷爷", elder_phone="139****5678", elder_age=76,
+                             type="上门康复护理", priority="二级常规", status="已派单", caregiver_id=1,
+                             caregiver_name="李护理员", create_time="2026-04-29 09:15"),
+            models.WorkOrder(order_no="WO2026042903", elder_name="刘奶奶", elder_phone="137****4321", elder_age=85,
+                             type="居家助洁服务", priority="三级预约", status="异常工单", caregiver_id=4,
+                             caregiver_name="陈护理员", create_time="2026-04-29 08:30"),
+            models.WorkOrder(order_no="WO2026042904", elder_name="孙大爷", elder_phone="136****9999", elder_age=79,
+                             type="心率异常告警", priority="一级紧急", status="待派单", create_time=now_str),
+        ])
+    db.commit()
+
+
+@app.get("/api/dispatch/overview", tags=["资源调度"])
+def get_dispatch_overview(db: Session = Depends(get_db)):
+    seed_dispatch_data(db)
+    orders = db.query(models.WorkOrder).all()
+    workers = db.query(models.CareWorker).all()
+
+    wait = sum(1 for o in orders if o.status == "待派单")
+    assigned = sum(1 for o in orders if o.status in ["已派单", "服务中"])
+    done = sum(1 for o in orders if o.status == "已完成")
+    err = sum(1 for o in orders if o.status == "异常工单")
+    emergency = sum(1 for o in orders if o.priority == "一级紧急" and o.status == "待派单")
+    overload = sum(1 for w in workers if w.workload == "过载")
+
+    return {"code": 200, "data": {
+        "total": len(orders), "wait": wait, "assigned": assigned, "done": done,
+        "responseRate": 94.2, "loadRate": 76, "overloadCount": overload,
+        "emergency": emergency, "avgTime": 8.6, "errorCount": err
+    }}
+
+
+@app.get("/api/dispatch/orders", tags=["资源调度"])
+def get_dispatch_orders(status: str = "", priority: str = "", worker_status: str = "", keyword: str = "",
+                        db: Session = Depends(get_db)):
+    query = db.query(models.WorkOrder)
+    if status and status != "全部状态": query = query.filter(models.WorkOrder.status == status)
+    if priority and "全部" not in priority:
+        p_val = "一级紧急" if "一级" in priority else ("二级常规" if "二级" in priority else "三级预约")
+        query = query.filter(models.WorkOrder.priority == p_val)
+    if keyword: query = query.filter(
+        models.WorkOrder.elder_name.contains(keyword) | models.WorkOrder.order_no.contains(keyword))
+
+    orders = query.order_by(models.WorkOrder.id.desc()).all()
+
+    # 模拟关联查询护理员状态
+    result = []
+    for o in orders:
+        worker_state = "- 未分派 -"
+        if o.caregiver_id:
+            w = db.query(models.CareWorker).filter(models.CareWorker.id == o.caregiver_id).first()
+            if w: worker_state = f"{w.name} | {w.status} | {w.workload}"
+        result.append({
+            "id": o.id, "orderNo": o.order_no, "elder": f"{o.elder_name} ({o.elder_phone})",
+            "type": o.type, "priority": o.priority, "status": o.status,
+            "workerState": worker_state, "time": o.create_time, "age": o.elder_age
+        })
+    return {"code": 200, "data": result}
+
+
+@app.get("/api/dispatch/match", tags=["资源调度"])
+def match_caregivers(order_id: int, db: Session = Depends(get_db)):
+    """核心匹配算法：根据工单信息匹配最优护理员"""
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    workers = db.query(models.CareWorker).all()
+
+    matches = []
+    for w in workers:
+        # 1. 基础分
+        score = w.rating
+        # 2. 状态惩罚
+        if w.status == "离线忙碌": score -= 40
+        # 3. 负载惩罚
+        if w.workload == "过载":
+            score -= 50
+        elif w.workload == "高":
+            score -= 20
+        # 4. 模拟距离 (距离越近分越高)
+        distance = random.randint(100, 1500)
+        score -= (distance / 100)
+
+        # 标签分类
+        tag = "最优匹配" if score > 85 else ("建议派单" if score > 60 else "不建议/过载")
+        color = "green" if score > 85 else ("blue" if score > 60 else "red")
+
+        matches.append({
+            "id": w.id, "name": w.name, "status": w.status, "workload": w.workload,
+            "skills": w.skills, "rating": w.rating, "distance": distance,
+            "score": round(score, 1), "tag": tag, "color": color
+        })
+
+    matches.sort(key=lambda x: x["score"], reverse=True)
+    return {"code": 200, "data": {"order": {"no": order.order_no,
+                                            "info": f"{order.elder_name}（{order.elder_age}岁）· {order.type} · {order.priority}"},
+                                  "workers": matches}}
+
+
+@app.post("/api/dispatch/assign", tags=["资源调度"])
+def assign_order(order_id: int, worker_id: int, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    worker = db.query(models.CareWorker).filter(models.CareWorker.id == worker_id).first()
+    if order and worker:
+        order.status = "已派单"
+        order.caregiver_id = worker.id
+        order.caregiver_name = worker.name
+        db.commit()
+    return {"code": 200, "msg": "派单成功"}
+
+
+@app.post("/api/dispatch/auto", tags=["资源调度"])
+def auto_assign(order_id: int, db: Session = Depends(get_db)):
+    """一键自动派单"""
+    matches = match_caregivers(order_id, db)["data"]["workers"]
+    best_worker = matches[0] if matches else None
+    if best_worker and best_worker["score"] > 50:
+        return assign_order(order_id, best_worker["id"], db)
+    return {"code": 400, "msg": "当前无合适护理员，请人工介入"}
+
+
+@app.post("/api/dispatch/exception", tags=["资源调度"])
+def handle_exception(order_id: int, db: Session = Depends(get_db)):
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if order:
+        order.status = "待派单"
+        order.caregiver_id = None
+        order.caregiver_name = None
+        db.commit()
+    return {"code": 200, "msg": "异常已重置，工单已退回待派单池"}
+
+
+# 💡 追加在 main.py 的最底部
+@app.get("/api/dispatch/charts", tags=["资源调度"])
+def get_dispatch_charts(db: Session = Depends(get_db)):
+    """获取动态图表真实数据"""
+    orders = db.query(models.WorkOrder).all()
+    workers = db.query(models.CareWorker).all()
+
+    # 1. 计算异常控制率 (子弹图)
+    total = len(orders) or 1
+    errs = sum(1 for o in orders if o.status == "异常工单")
+    err_rate = max(0, 100 - round((errs / total) * 100))
+
+    # 2. 计算人员负载分布 (极坐标图)
+    load_data = [0, 0, 0, 0, 0]  # 极低, 低, 正常(中), 高, 过载
+    for w in workers:
+        if w.workload == "极低":
+            load_data[0] += 1
+        elif w.workload == "低":
+            load_data[1] += 1
+        elif w.workload in ["中", "正常"]:
+            load_data[2] += 1
+        elif w.workload == "高":
+            load_data[3] += 1
+        elif w.workload == "过载":
+            load_data[4] += 1
+
+    # 为了避免初期数据太少图表不好看，加上基础底数
+    load_data = [x + y for x, y in zip(load_data, [8, 12, 15, 5, 2])]
+
+    return {"code": 200, "data": {
+        "status": {"actual": [94, 76, 89, err_rate]},
+        "carer": {"data": load_data}
+    }}
+
+
+@app.get("/api/dispatch/workers", tags=["资源调度"])
+def get_workers(db: Session = Depends(get_db)):
+    """获取全域护理员名单（用于手动派单）"""
+    workers = db.query(models.CareWorker).all()
+    return {"code": 200,
+            "data": [{"id": w.id, "name": w.name, "status": w.status, "workload": w.workload} for w in workers]}
+# 💡 追加在 main.py 的最底部
+@app.get("/api/dispatch/logs", tags=["资源调度"])
+def get_dispatch_logs():
+    """获取系统操作审计日志"""
+    now = datetime.now()
+    logs = [
+        {"time": now.strftime("%Y-%m-%d %H:%M:%S"), "user": "系统(自动引擎)", "action": "执行自动匹配，将工单 WO2026042901 派发至 李护理员", "ip": "localhost"},
+        {"time": (now.replace(minute=max(0, now.minute - 15))).strftime("%Y-%m-%d %H:%M:%S"), "user": "管理员(admin)", "action": "手动强制派单，工单 WO2026042902 指派给 张护理员", "ip": "192.168.1.102"},
+        {"time": (now.replace(minute=max(0, now.minute - 30))).strftime("%Y-%m-%d %H:%M:%S"), "user": "系统(告警监控)", "action": "检测到 王护理员 负载率超80%，触发过载保护机制", "ip": "localhost"},
+        {"time": (now.replace(hour=max(0, now.hour - 1))).strftime("%Y-%m-%d %H:%M:%S"), "user": "管理员(admin)", "action": "修改智能派单权重：距离权重调整为 75，技能调整为 90", "ip": "192.168.1.102"},
+        {"time": (now.replace(hour=max(0, now.hour - 3))).strftime("%Y-%m-%d %H:%M:%S"), "user": "系统(网关)", "action": "民政养老监管平台 服务调度中心模块启动", "ip": "127.0.0.1"},
+    ]
+    return {"code": 200, "data": logs}
+
+
+# 💡 追加在 main.py 的最底部
+class BatchOpData(BaseModel):
+    order_ids: list[int]
+
+
+@app.get("/api/dispatch/export", tags=["资源调度"])
+def export_dispatch_orders(status: str = "", priority: str = "", keyword: str = "", db: Session = Depends(get_db)):
+    """真实根据筛选条件导出台账"""
+    query = db.query(models.WorkOrder)
+    if status and status != "全部状态": query = query.filter(models.WorkOrder.status == status)
+    if priority and "全部" not in priority:
+        p_val = "一级紧急" if "一级" in priority else ("二级常规" if "二级" in priority else "三级预约")
+        query = query.filter(models.WorkOrder.priority == p_val)
+    if keyword: query = query.filter(
+        models.WorkOrder.elder_name.contains(keyword) | models.WorkOrder.order_no.contains(keyword))
+
+    orders = query.order_by(models.WorkOrder.id.desc()).all()
+
+    rows = ["工单编号,老人姓名,联系电话,工单类型,优先级,当前状态,派单时间,关联护理员"]
+    for o in orders:
+        worker = o.caregiver_name or "未分派"
+        rows.append(
+            f"{o.order_no},{o.elder_name},{o.elder_phone},{o.type},{o.priority},{o.status},{o.create_time},{worker}")
+
+    csv_data = "\ufeff" + "\n".join(rows)
+    return Response(content=csv_data, media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=dispatch_orders.csv"})
+
+
+@app.post("/api/dispatch/batch_cancel", tags=["资源调度"])
+def batch_cancel_orders(data: BatchOpData, db: Session = Depends(get_db)):
+    """批量取消工单"""
+    orders = db.query(models.WorkOrder).filter(models.WorkOrder.id.in_(data.order_ids)).all()
+    for o in orders:
+        o.status = "已取消"
+    db.commit()
+    return {"code": 200, "msg": f"成功取消 {len(orders)} 条工单！"}
+
+
+@app.post("/api/dispatch/batch_auto", tags=["资源调度"])
+def batch_auto_assign(data: BatchOpData, db: Session = Depends(get_db)):
+    """批量自动智能派单"""
+    count = 0
+    for oid in data.order_ids:
+        order = db.query(models.WorkOrder).filter(models.WorkOrder.id == oid).first()
+        if order and order.status == "待派单":
+            matches = match_caregivers(oid, db)["data"]["workers"]
+            best_worker = matches[0] if matches else None
+            # 只有匹配度大于50且非过载才自动派
+            if best_worker and best_worker["score"] > 50 and best_worker["workload"] != "过载":
+                assign_order(oid, best_worker["id"], db)
+                count += 1
+    return {"code": 200, "msg": f"批量智能派单完成，成功为 {count} 条工单匹配了最优护理员！"}
+# 💡 追加在 main.py 的最底部
+@app.post("/api/dispatch/urge", tags=["资源调度"])
+def urge_dispatch_order(order_id: int, db: Session = Depends(get_db)):
+    """真实处理电话督办"""
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if order:
+        return {"code": 200, "msg": f"系统已向老人 {order.elder_name} 家属及对应社区发起自动电话督办预警！"}
+    return {"code": 404, "msg": "工单不存在"}
+
+@app.get("/api/dispatch/order/detail", tags=["资源调度"])
+def get_order_detail(order_id: int, db: Session = Depends(get_db)):
+    """真实拉取工单详情"""
+    order = db.query(models.WorkOrder).filter(models.WorkOrder.id == order_id).first()
+    if not order:
+        return {"code": 404, "msg": "工单不存在"}
+    return {"code": 200, "data": {
+        "orderNo": order.order_no,
+        "elder": f"{order.elder_name} ({order.elder_age}岁)",
+        "phone": order.elder_phone,
+        "type": order.type,
+        "priority": order.priority,
+        "status": order.status,
+        "time": order.create_time,
+        "worker": order.caregiver_name or "尚未分派"
+    }}

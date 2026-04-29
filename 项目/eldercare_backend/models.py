@@ -191,3 +191,26 @@ class HomeSecurityRecord(Base):
     remark = Column(Text)
     is_archive = Column(Integer, default=0)
     archive_time = Column(String(50))
+# ==================== 5.1 服务资源调度表 ====================
+class WorkOrder(Base):
+    __tablename__ = "work_orders"
+    id = Column(Integer, primary_key=True, index=True)
+    order_no = Column(String(50), unique=True, index=True)
+    elder_name = Column(String(50))
+    elder_phone = Column(String(20))
+    elder_age = Column(Integer)
+    type = Column(String(50))         # 工单类型：跌倒应急、助洁、康复等
+    priority = Column(String(20))     # 优先级：一级紧急、二级常规、三级预约
+    status = Column(String(20))       # 状态：待派单、已派单、服务中、已完成、异常工单
+    caregiver_id = Column(Integer, nullable=True) # 关联的护理员ID
+    caregiver_name = Column(String(50), nullable=True)
+    create_time = Column(String(50))
+
+class CareWorker(Base):
+    __tablename__ = "care_workers"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(50))
+    skills = Column(String(200))      # 技能：应急处置,失能照护等
+    workload = Column(String(20))     # 负载状态：低、中、高、过载
+    status = Column(String(20))       # 在岗状态：在岗正常、离线忙碌
+    rating = Column(Float)            # 历史好评率

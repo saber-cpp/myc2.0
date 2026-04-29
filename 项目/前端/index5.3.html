@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智慧养老 - 服务评价监管管理平台 | 政府政务版</title>
+  <!-- 公共资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- Tailwind 全局主题配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb',
+            primaryLight: '#eff6ff',
+            success: '#10b981',
+            successLight: '#ecfdf5',
+            warning: '#f59e0b',
+            warningLight: '#fffbeb',
+            danger: '#ef4444',
+            dangerLight: '#fee2e2',
+            gray: {
+              100: '#f3f4f6',
+              200: '#e5e5f9',
+              300: '#d1d5db',
+              800: '#1f2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['"Microsoft YaHei"', 'Source Han Sans CN', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer utilities {
+      /* 全局工具类 - 政务美化 */
+      .card-shadow {
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      }
+      .card-hover {
+        transition: all 0.3s ease;
+      }
+      .card-hover:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(37, 99, 235, 0.15);
+      }
+      .tag {
+        @apply px-2 py-1 rounded-full text-xs font-medium;
+      }
+      .btn-primary {
+        @apply bg-primary text-white px-4 py-2 rounded-lg transition-all hover:bg-primary/90;
+      }
+      .btn-default {
+        @apply bg-white border border-gray-200 px-4 py-2 rounded-lg transition-all hover:bg-gray-50;
+      }
+      .star-item {
+        @apply text-warning text-base;
+      }
+      .text-gradient {
+        background: linear-gradient(135deg, #2563eb, #3b82f6);
+        -webkit-background-clip: text;
+        color: transparent;
+      }
+    }
+  </style>
+
+  <style>
+    :root {
+        --primary-color: #2564ebc7;
+        --primary-light: #eff6ff;
+        --primary-gradient: linear-gradient(135deg,#2563eb,#3b82f6);
+        --success-color: #059668c2;
+        --success-light: #ecfdf5;
+        --warning-color: #d9770684;
+        --warning-light: #fffbeb;
+        --danger-color: #dc2626eb;
+        --danger-light: #fee2e2;
+        --info-color: #4e46e57c;
+        --info-light: #f5f3ff;
+        --orange-light: #fff7ed;
+        --text-primary: #111827;
+        --text-secondary: #4b5563;
+        --text-light: #9ca3af;
+        --bg-light: #f3f4f6;
+        --bg-white: #ffffff;
+        --border-color: #e5e7eb;
+        --card-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        --card-shadow-hover: 0 8px 24px rgba(37,99,235,0.15);
+        --radius-sm: 6px;
+        --radius-md: 12px;
+        --radius-lg: 18px;
+        --transition: all 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: var(--bg-body);
+      font-size: 14px;
+      color: #333;
+    }
+    /* 侧边栏样式 */
+.sidebar {
+        width: 190px;
+        background: var(--bg-white);
+        border-right: 1px solid var(--border-color);
+        height: 100vh;
+        position: fixed;
+        left: 0;top: 0;
+        padding: 20px 0;
+        overflow-y: auto;
+        z-index: 100;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.04);
+    }
+
+    .logo {
+        padding: 0 20px 28px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .logo-icon {
+        width: 38px;height: 38px;
+        background: var(--primary-gradient);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;justify-content: center;
+        color: white;font-size: 20px;
+    }
+
+    .logo-text h1 {font-size: 18px;font-weight: 700;color: #111;}
+    .logo-text p {font-size: 12px;color: var(--text-light);margin-top:2px;}
+
+    .menu-item {
+        display: flex;align-items: center;
+        gap: 12px;padding: 13px 20px;
+        color: var(--text-secondary);
+        text-decoration: none;font-size: 14px;
+        transition: var(--transition);cursor: pointer;
+    }
+
+    .menu-item:hover {
+        background: var(--primary-light);
+        color: var(--primary-color);
+    }
+    .menu-item.active {
+        background: var(--primary-light);
+        color: var(--primary-color);
+        border-right: 4px solid var(--primary-color);
+        font-weight: 500;
+    }
+
+    .menu-item .badge {
+        margin-left: auto;
+        background: var(--danger-color);
+        color: #fff;
+        font-size: 11px;
+        padding: 2px 7px;border-radius: 12px;
+    }
+
+    .submenu {display: none;overflow: hidden;}
+    .submenu-item {
+        display: flex;align-items: center;
+        padding: 10px 20px 10px 38px;
+        color: var(--text-secondary);
+        text-decoration: none;font-size: 13px;
+        transition: var(--transition);
+    }
+    .submenu-item:hover {background:#f9fafb;color:var(--primary-color);}
+    .submenu-item.active {color:var(--primary-color);font-weight:500;}
+    .menu-arrow {margin-left: auto;font-size: 12px;transition: transform 0.25s;}
+    .menu-arrow.open {transform: rotate(90deg);}
+
+    .ai-assistant {
+            position: sticky;bottom: 24px;margin: 18px;
+            background: var(--primary-light);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            border:1px solid #bfdbfe;
+        }
+        .ai-assistant h3 {font-size:14px;font-weight:600;color:#1e40af;}
+        .ai-assistant p {font-size:11px;color:#64748b;margin:8px 0 14px;}
+        .ai-assistant button {
+            width:100%;background:var(--primary-gradient);
+            color:#fff;border:none;border-radius:var(--radius-sm);
+            padding:10px 0;font-size:13px;cursor:pointer;
+            font-weight:500;transition:var(--transition);
+        }
+        .ai-assistant button:hover {opacity:0.92;transform:translateY(-2px);}
+
+        /* 主内容区 */
+        .main-content {flex:1;margin-left:190px;}
+
+        .top-nav {
+            background:#fff;
+            border-bottom:1px solid var(--border-color);
+            padding:16px 30px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            box-shadow:0 1px 6px rgba(0,0,0,0.04);
+        }
+    .nav-left {display:flex;align-items:center;gap:24px;}
+    .nav-menu {display:flex;gap:36px;}
+    .nav-menu a {
+        text-decoration:none;color:var(--text-secondary);
+        font-size:14px;font-weight:500;padding:6px 0;
+        transition:var(--transition);
+    }
+    .nav-menu a.active {
+        color:var(--primary-color);
+        border-bottom:2px solid var(--primary-color);
+    }
+    .nav-right {display:flex;align-items:center;gap:28px;}
+    .nav-notification {position:relative;font-size:18px;color:var(--text-secondary);}
+    .nav-notification .badge {
+        position:absolute;top:-5px;right:-5px;
+        background:var(--danger-color);color:#fff;
+        font-size:10px;width:16px;height:16px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+    }
+    .nav-time,.nav-weather {font-size:14px;color:var(--text-secondary);}
+    .nav-weather {display:flex;align-items:center;gap:6px;}
+    .nav-user {display:flex;align-items:center;gap:8px;cursor:pointer;}
+    .nav-user img {width:34px;height:34px;border-radius:50%;background:#eee;}
+    .content-wrapper {padding:30px;}
+        .header {
+            display:flex;justify-content:space-between;align-items:center;
+            margin-bottom:26px;background:#fff;
+            padding:22px 28px;border-radius:var(--radius-md);
+            box-shadow:var(--card-shadow);
+        }
+        .header-title {font-size:24px;font-weight:700;color:#111;}
+        .header-right {display:flex;gap:14px;flex-wrap:wrap;}
+
+    /* 主内容区 */
+    .main-content {
+      margin-left: 200px;
+      min-height: 100vh;
+    }
+    .top-nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 99;
+    }
+    /* 弹窗样式 */
+    .modal-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      width: 650px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 28px;
+      animation: modalShow 0.3s ease;
+    }
+    @keyframes modalShow {
+      from {opacity: 0; transform: scale(0.95);}
+      to {opacity: 1; transform: scale(1);}
+    }
+    .img-preview-item {
+      width: 65px;
+      height: 65px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      border:1px solid var(--border-color);
+      transition: 0.2s;
+    }
+    .img-preview-item:hover {
+      transform: scale(1.08);
+    }
+    /* 滚动条美化 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    /* 榜单颜色 */
+    .rank-red {color: #e63946;}
+    .rank-yellow {color: #f59e0b;}
+    .rank-black {color: #334155;}
+  </style>
+</head>
+
+<body>
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">
+            <i class="fa fa-cloud"></i>
+        </div>
+        <div class="logo-text">
+            <h1>智护颐年</h1>
+            <p>智慧养老服务资源调度平台</p>
+        </div>
+    </div>
+
+    <div class="menu">
+        <a href="#" class="menu-item">
+            <i class="fa fa-home"></i>
+            <span>首页总览</span>
+        </a>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-user"></i>
+            <span>老人综合管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">老人档案管理</a>
+            <a href="#" class="submenu-item">失能等级评估</a>
+            <a href="#" class="submenu-item">特殊老人管理</a>
+            <a href="#" class="submenu-item">家属绑定管理</a>
+            <a href="#" class="submenu-item">老人台账统计</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-heartbeat"></i>
+            <span>健康监测管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">实时健康数据</a>
+            <a href="#" class="submenu-item">慢病专项管理</a>
+            <a href="#" class="submenu-item">用药管理中心</a>
+            <a href="#" class="submenu-item">体检档案记录</a>
+            <a href="#" class="submenu-item">健康趋势分析</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>安全风险预警</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">实时告警中心</a>
+            <a href="#" class="submenu-item">跌倒/离床预警</a>
+            <a href="#" class="submenu-item">电子围栏管控</a>
+            <a href="#" class="submenu-item">居家安防预警</a>
+            <a href="#" class="submenu-item">预警处置闭环</a>
+        </div>
+
+        <div class="menu-item active" onclick="toggleSubmenu(this)">
+            <i class="fa fa-calendar"></i>
+            <span>服务资源调度</span>
+            <i class="fa fa-angle-right menu-arrow open"></i>
+        </div>
+        <div class="submenu" style="display:block;">
+            <a href="#" class="submenu-item">工单智能派单</a>
+            <a href="#" class="submenu-item">上门服务管理</a>
+            <a href="#" class="submenu-item active">服务评价管理</a>
+            <a href="#" class="submenu-item">服务时长监管</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-users"></i>
+            <span>人员队伍管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">护理人员档案</a>
+            <a href="#" class="submenu-item">排班考勤管理</a>
+            <a href="#" class="submenu-item">资质证书管理</a>
+            <a href="#" class="submenu-item">绩效考核管理</a>
+            <a href="#" class="submenu-item">培训学习管理</a>
+            <a href="#" class="submenu-item">人员黑名单管理</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-microchip"></i>
+            <span>智能设备物联</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">设备统一接入</a>
+            <a href="#" class="submenu-item">穿戴设备监控</a>
+            <a href="#" class="submenu-item">居家智能硬件</a>
+            <a href="#" class="submenu-item">设备故障报修</a>
+            <a href="#" class="submenu-item">设备数据统计</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-robot"></i>
+            <span>AI智慧养老</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">AI健康研判</a>
+            <a href="#" class="submenu-item">AI智能派单</a>
+            <a href="#" class="submenu-item">反诈智能防护</a>
+            <a href="#" class="submenu-item">情绪AI识别</a>
+            <a href="#" class="submenu-item">智能营养配餐</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-heart"></i>
+            <span>关怀活动管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">上门探访记录</a>
+            <a href="#" class="submenu-item">心理慰藉服务</a>
+            <a href="#" class="submenu-item">社区活动管理</a>
+            <a href="#" class="submenu-item">节日慰问关怀</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-bar-chart"></i>
+            <span>数据分析大屏</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">全域养老看板</a>
+            <a href="#" class="submenu-item">人口结构分析</a>
+            <a href="#" class="submenu-item">风险分布统计</a>
+            <a href="#" class="submenu-item">民政上报报表</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-cog"></i>
+            <span>系统权限管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">区域组织管理</a>
+            <a href="#" class="submenu-item">账号角色管理</a>
+            <a href="#" class="submenu-item">菜单权限配置</a>
+            <a href="#" class="submenu-item">系统字典配置</a>
+            <a href="#" class="submenu-item">操作日志查询</a>
+            <a href="#" class="submenu-item">数据备份恢复</a>
+        </div>
+    </div>
+
+    <div class="ai-assistant">
+        <h3>AI助手小智</h3>
+        <p>为您提供智能决策建议</p>
+        <button>立即咨询</button>
+    </div>
+</aside>
+
+ <main class="main-content">
+        <!-- 顶部导航（政务版） -->
+        <div class="top-nav">
+            <div class="nav-left">
+                <button style="background:none; border:none; font-size:18px; color:#6b7280; margin-right:16px;">
+                    <i class="fa fa-bars"></i>
+                </button>
+                <div class="nav-menu">
+                    <a href="index1.html">首页</a>
+                    <a href="index5.1.html">工单智能派单</a>
+                    <a href="index5.2.html">上门服务管理</a>
+                    <a href="index5.3.html" class="active">服务评价管理</a>
+                    <a href="index5.4.html">预警处置闭环</a>
+                </div>
+            </div>
+                    <div class="nav-right">
+            <div class="nav-notification"><i class="fa fa-bell"></i><span class="badge">12</span></div>
+            <div class="nav-time" id="currentTime"></div>
+            <div class="nav-weather"><i class="fa fa-sun-o"></i><span>26℃ 多云</span></div>
+            <div class="nav-user" id="userBtn">
+                <img src="https://picsum.photos/id/1005/32/32">
+                <span>管理员 <i class="fa fa-angle-down"></i></span>
+
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="p-8">
+        <!-- 1. 评价监管驾驶舱 / 数据总览 -->
+        <section id="overview" class="mb-10">
+            <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-800">全域评价监管驾驶舱</h3>
+                    <p class="text-gray-500 mt-1">覆盖街道/社区/养老院/服务商 · 服务质量实时监管</p>
+                </div>
+                <div class="flex gap-3 flex-wrap">
+                    <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                        <option>全区域</option>
+                        <option>XX街道</option>
+                        <option>XX社区</option>
+                        <option>公办养老院</option>
+                    </select>
+                    <button class="btn-primary" onclick="reqApi('/api/v1/evaluate/export')">
+                        <i class="fa fa-download mr-1"></i>导出监管台账
+                    </button>
+                    <button class="btn-default">
+                        <i class="fa fa-bell text-danger mr-1"></i>差评预警中心
+                    </button>
+                </div>
+            </div>
+
+            <!-- 核心统计卡片 美化升级版 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-5 mb-8">
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">总评价数量</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-gray-800">2860</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-primaryLight flex items-center justify-center text-primary">
+                            <i class="fa fa-comment-o"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">优质好评</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-success">2520</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-successLight flex items-center justify-center text-success">
+                            <i class="fa fa-smile-o"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">一般中评</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-warning">215</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-warningLight flex items-center justify-center text-warning">
+                            <i class="fa fa-meh-o"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">有效差评</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-danger">125</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-dangerLight flex items-center justify-center text-danger">
+                            <i class="fa fa-frown-o"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">综合满意度</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-primary">96.8%</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-primaryLight flex items-center justify-center text-primary">
+                            <i class="fa fa-line-chart"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">待整改差评</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-danger">18</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-dangerLight flex items-center justify-center text-danger">
+                            <i class="fa fa-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">待审核申诉</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-warning">9</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-warningLight flex items-center justify-center text-warning">
+                            <i class="fa fa-gavel"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 card-shadow card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 text-sm">整改闭环率</p>
+                            <h4 class="text-[26px] font-bold mt-3 text-success">92.3%</h4>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-successLight flex items-center justify-center text-success">
+                            <i class="fa fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 可视化图表区域 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800">近30日评价数量趋势</h4>
+                        <span class="text-xs text-gray-400">同比+6.2%</span>
+                    </div>
+                    <div class="h-64"><canvas id="trendChart"></canvas></div>
+                </div>
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800">星级评分分布占比</h4>
+                        <span class="text-xs text-gray-400">全域数据</span>
+                    </div>
+                    <div class="h-64"><canvas id="starPieChart"></canvas></div>
+                </div>
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800">各服务类型平均评分</h4>
+                        <span class="text-xs text-gray-400">助老服务专项</span>
+                    </div>
+                    <div class="h-64"><canvas id="serviceBarChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- 新增：差评问题类型统计 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h4 class="font-bold text-gray-800 mb-4">差评问题分类统计</h4>
+                    <div class="h-60"><canvas id="errorTypeChart"></canvas></div>
+                </div>
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h4 class="font-bold text-gray-800 mb-4">各街道满意度排行</h4>
+                    <div class="h-60"><canvas id="areaRankChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 全域评价列表管理（政府多维度筛选） -->
+        <section id="list" class="mb-10">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-gray-800">全域评价列表管理</h3>
+                <p class="text-gray-500 mt-1">多维度筛选 · 机构/社区/重点人群全覆盖 · 批量监管操作</p>
+            </div>
+
+            <!-- 高级筛选栏 完整版 -->
+            <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-4 mb-4">
+                    <input type="text" placeholder="关键词：老人/护理员/工单/机构" class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>所属街道</option>
+                        <option>城东街道</option>
+                        <option>城西街道</option>
+                    </select>
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>养老机构/站点</option>
+                        <option>公办养老院</option>
+                        <option>社区日间照料中心</option>
+                    </select>
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>星级评分</option>
+                        <option>5星好评</option>
+                        <option>3星中评</option>
+                        <option>1-2星差评</option>
+                    </select>
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>服务类型</option>
+                        <option>助餐服务</option>
+                        <option>助浴助洁</option>
+                        <option>康复护理</option>
+                    </select>
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>重点人群标签</option>
+                        <option>独居老人</option>
+                        <option>失能老人</option>
+                        <option>特困高龄</option>
+                    </select>
+                    <select class="border border-gray-200 rounded-lg px-3 py-2">
+                        <option>处理状态</option>
+                        <option>待督办整改</option>
+                        <option>整改完成</option>
+                        <option>超时逾期</option>
+                    </select>
+                    <button class="btn-primary" onclick="reqApi('/api/v1/evaluate/list')">
+                        <i class="fa fa-search"></i> 筛选查询
+                    </button>
+                </div>
+                <div class="flex gap-3 flex-wrap">
+                    <button class="btn-default text-sm">批量导出台账</button>
+                    <button class="btn-default text-sm">批量标记已处理</button>
+                    <button class="btn-default text-sm">批量下发整改</button>
+                    <button class="btn-default text-sm">重置筛选条件</button>
+                </div>
+            </div>
+
+            <!-- 评价列表 -->
+            <div class="bg-white rounded-xl card-shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-4 px-3 w-12"><input type="checkbox"></th>
+                                <th class="text-left py-4 px-3">评价ID</th>
+                                <th class="text-left py-4 px-3">所属机构/社区</th>
+                                <th class="text-left py-4 px-3">老人信息</th>
+                                <th class="text-left py-4 px-3">重点标签</th>
+                                <th class="text-left py-4 px-3">护理员</th>
+                                <th class="text-left py-4 px-3">服务类型</th>
+                                <th class="text-left py-4 px-3">星级</th>
+                                <th class="text-left py-4 px-3">问题类型</th>
+                                <th class="text-left py-4 px-3">整改状态</th>
+                                <th class="text-left py-4 px-3">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                <td class="py-4 px-3"><input type="checkbox"></td>
+                                <td class="py-4 px-3 text-gray-600">E20260429001</td>
+                                <td class="py-4 px-3">幸福社区养老服务中心</td>
+                                <td class="py-4 px-3">张奶奶 82岁</td>
+                                <td class="py-4 px-3"><span class="tag bg-primaryLight text-primary">独居老人</span></td>
+                                <td class="py-4 px-3">李丽 护理员</td>
+                                <td class="py-4 px-3">助浴服务</td>
+                                <td class="py-4 px-3"><span class="star-item">★★★★★</span></td>
+                                <td class="py-4 px-3">--</td>
+                                <td class="py-4 px-3"><span class="tag bg-successLight text-success">无需整改</span></td>
+                                <td class="py-4 px-3">
+                                    <button class="text-primary mr-2" onclick="openDetailModal()">查看详情</button>
+                                </td>
+                            </tr>
+                            <tr class="border-b border-gray-100 hover:bg-gray-50 bg-danger/5">
+                                <td class="py-4 px-3"><input type="checkbox"></td>
+                                <td class="py-4 px-3 text-gray-600">E20260429002</td>
+                                <td class="py-4 px-3">康乐公办养老院</td>
+                                <td class="py-4 px-3">王爷爷 76岁</td>
+                                <td class="py-4 px-3"><span class="tag bg-warningLight text-warning">失能老人</span></td>
+                                <td class="py-4 px-3">张强 护理员</td>
+                                <td class="py-4 px-3">助洁服务</td>
+                                <td class="py-4 px-3"><span class="star-item">★★☆☆☆</span></td>
+                                <td class="py-4 px-3 text-danger">服务态度/迟到</td>
+                                <td class="py-4 px-3"><span class="tag bg-dangerLight text-danger">待整改督办</span></td>
+                                <td class="py-4 px-3">
+                                    <button class="text-primary mr-2">详情</button>
+                                    <button class="text-danger">下发整改</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex justify-between items-center p-4 border-t border-gray-100">
+                    <span class="text-gray-500">共 2860 条评价数据</span>
+                    <div class="flex gap-2">
+                        <button class="w-8 h-8 border rounded text-sm flex items-center justify-center">上</button>
+                        <button class="w-8 h-8 border rounded bg-primary text-white flex items-center justify-center">1</button>
+                        <button class="w-8 h-8 border rounded text-sm flex items-center justify-center">2</button>
+                        <button class="w-8 h-8 border rounded text-sm flex items-center justify-center">下</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 差评整改督办专项管理 -->
+        <section id="bad" class="mb-10">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-gray-800">差评整改督办管理</h3>
+                <p class="text-gray-500 mt-1">差评分级管控 · 整改闭环 · 超时督办 · 问题台账留存</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr class="border-b">
+                            <th class="text-left py-3 px-3">评价编号</th>
+                            <th class="text-left py-3 px-3">所属机构</th>
+                            <th class="text-left py-3 px-3">差评等级</th>
+                            <th class="text-left py-3 px-3">问题原因</th>
+                            <th class="text-left py-3 px-3">整改时限</th>
+                            <th class="text-left py-3 px-3">整改状态</th>
+                            <th class="text-left py-3 px-3">督办操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b bg-danger/5">
+                            <td class="py-3 px-3">E20260429002</td>
+                            <td class="py-3 px-3">康乐公办养老院</td>
+                            <td class="py-3 px-3"><span class="tag bg-danger/10 text-danger">严重差评</span></td>
+                            <td class="py-3 px-3">服务态度恶劣、上门迟到、卫生不达标</td>
+                            <td class="py-3 px-3 text-danger">剩余12小时</td>
+                            <td class="py-3 px-3"><span class="tag bg-warningLight text-warning">整改中</span></td>
+                            <td class="py-3 px-3">
+                                <button class="btn-sm text-danger mr-1">限期督办</button>
+                                <button class="btn-sm text-gray-500">查看整改材料</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. 红黄黑质量榜单 -->
+        <section id="rank" class="mb-10">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-gray-800">服务质量红黄黑榜</h3>
+                <p class="text-gray-500 mt-1">机构&护理员双向评比 · 评优追责 · 监管公示</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h4 class="font-bold rank-red mb-4"><i class="fa fa-trophy mr-2"></i>红榜·优质机构</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between"><span>幸福社区养老中心</span><span class="text-success">满意度99.2%</span></div>
+                        <div class="flex justify-between"><span>颐和日间照料站</span><span class="text-success">满意度98.7%</span></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h4 class="font-bold rank-yellow mb-4"><i class="fa fa-exclamation mr-2"></i>黄榜·预警单位</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between"><span>惠民养老服务商</span><span class="text-warning">差评率偏高</span></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-6 card-shadow">
+                    <h4 class="font-bold rank-black mb-4"><i class="fa fa-ban mr-2"></i>黑榜·违规管控</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between"><span>XX第三方服务公司</span><span class="text-danger">整改拒不落实</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. 护理员考核、6.申诉审核、7.重点老人、8.操作日志、9.系统配置 全部补齐 -->
+        <section id="nurse" class="mb-10">
+            <div class="mb-6"><h3 class="text-xl font-bold">护理员绩效考核管理</h3></div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <p class="text-gray-500">护理员评分档案、月度质量趋势、差评扣分、绩效自动同步</p>
+            </div>
+        </section>
+        <section id="appeal" class="mb-10">
+            <div class="mb-6"><h3 class="text-xl font-bold">申诉举报多级审核</h3></div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <p class="text-gray-500">机构初审-街道复审-区级终审，纠纷台账全程留痕</p>
+            </div>
+        </section>
+        <section id="special" class="mb-10">
+            <div class="mb-6"><h3 class="text-xl font-bold">重点老人专项监管</h3></div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <p class="text-gray-500">独居/空巢/失能/特困老人 评价优先预警管控</p>
+            </div>
+        </section>
+        <section id="log" class="mb-10">
+            <div class="mb-6"><h3 class="text-xl font-bold">操作日志&监管台账</h3></div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <p class="text-gray-500">所有审核、整改、修改、导出操作全程可追溯审计</p>
+            </div>
+        </section>
+        <section id="config" class="mb-10">
+            <div class="mb-6"><h3 class="text-xl font-bold">评价规则系统配置</h3></div>
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <p class="text-gray-500">评价开关、有效期、预警规则、敏感词库、榜单公示配置</p>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<!-- 评价详情弹窗 -->
+<div class="modal-mask" id="detailModal">
+    <div class="modal-box">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-bold">评价详情完整信息</h3>
+            <i class="fa fa-times text-gray-400 cursor-pointer text-xl hover:text-gray-600" onclick="closeDetailModal()"></i>
+        </div>
+        <div class="space-y-5 text-sm">
+            <div class="grid grid-cols-2 gap-4">
+                <div><p class="text-gray-500 mb-1">评价编号</p><p>E20260429001</p></div>
+                <div><p class="text-gray-500 mb-1">所属机构</p><p>幸福社区养老服务中心</p></div>
+                <div><p class="text-gray-500 mb-1">关联工单</p><p>S20260428001</p></div>
+                <div><p class="text-gray-500 mb-1">重点人群标签</p><p>独居高龄老人</p></div>
+            </div>
+            <div>
+                <p class="text-gray-500 mb-2">星级综合评分</p>
+                <span class="star-item text-xl">★★★★★</span>
+            </div>
+            <div>
+                <p class="text-gray-500 mb-2">文字评价内容</p>
+                <p class="text-gray-700">服务态度很好，上门准时，环境卫生打扫干净，护理专业，非常满意。</p>
+            </div>
+            <div>
+                <p class="text-gray-500 mb-2">评价附图</p>
+                <div class="flex gap-3">
+                    <img src="https://picsum.photos/200/200" class="img-preview-item">
+                    <img src="https://picsum.photos/200/201" class="img-preview-item">
+                </div>
+            </div>
+            <div>
+                <p class="text-gray-500 mb-2">全流程处理时间线</p>
+                <div class="text-xs text-gray-600">
+                    <p>1. 用户完成服务评价 ｜ 2026-04-28 15:30</p>
+                    <p>2. 平台自动审核归档 ｜ 2026-04-28 15:32</p>
+                    <p>3. 无需整改，流程完结</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 菜单折叠
+function toggleSubmenu(el) {
+    const submenu = el.nextElementSibling;
+    const arrow = el.querySelector('.menu-arrow');
+    submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
+    arrow.classList.toggle('open');
+}
+
+// 顶部时间
+function updateTime() {
+    const now = new Date();
+    const timeStr = now.toLocaleString('zh-CN',{hour12:false});
+    document.getElementById('currentTime').innerText = timeStr;
+}
+updateTime();
+setInterval(updateTime,1000);
+
+// 弹窗
+function openDetailModal(){
+    document.getElementById('detailModal').style.display = 'flex';
+}
+function closeDetailModal(){
+    document.getElementById('detailModal').style.display = 'none';
+}
+
+// ===================== 图表初始化美化 =====================
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+  type: 'line',
+  data: {
+    labels: ['4.1','4.5','4.10','4.15','4.20','4.25','4.29'],
+    datasets: [{
+      label: '评价数量',
+      data: [65,78,90,85,102,96,110],
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37,99,235,0.1)',
+      tension: 0.4,
+      fill: true,
+      pointRadius:3
+    }]
+  },
+  options: { maintainAspectRatio: false, plugins:{legend:{display:false}} }
+});
+
+const starPieCtx = document.getElementById('starPieChart').getContext('2d');
+new Chart(starPieCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['5星好评','4星满意','3星中评','1-2星差评'],
+    datasets: [{
+      data: [88,7,3,2],
+      backgroundColor: ['#10b981','#2563eb','#f59e0b','#ef4444']
+    }]
+  },
+  options: { maintainAspectRatio: false }
+});
+
+const serviceBarCtx = document.getElementById('serviceBarChart').getContext('2d');
+new Chart(serviceBarCtx, {
+  type: 'bar',
+  data: {
+    labels: ['助餐','助浴','助洁','康复护理','上门陪护'],
+    datasets: [{
+      label: '平均评分',
+      data: [4.9,4.85,4.8,4.75,4.88],
+      backgroundColor: '#2563eb',
+      borderRadius:6
+    }]
+  },
+  options: { maintainAspectRatio: false, plugins:{legend:{display:false}} }
+});
+
+const errorTypeCtx = document.getElementById('errorTypeChart').getContext('2d');
+new Chart(errorTypeCtx, {
+  type: 'bar',
+  data: {
+    labels: ['态度问题','迟到早退','卫生不达标','操作不规范','沟通纠纷','安全隐患'],
+    datasets: [{
+      label: '差评数量',
+      data: [42,28,21,15,12,7],
+      backgroundColor: '#ef4444',
+      borderRadius:6
+    }]
+  },
+  options: { maintainAspectRatio: false }
+});
+
+const areaRankCtx = document.getElementById('areaRankChart').getContext('2d');
+new Chart(areaRankCtx, {
+  type: 'bar',
+  data: {
+    labels: ['城东街道','城西街道','城南街道','城北街道'],
+    datasets: [{
+      label: '满意度(%)',
+      data: [97.2,95.8,96.5,94.1],
+      backgroundColor: '#10b981',
+      borderRadius:6
+    }]
+  },
+  options: { maintainAspectRatio: false }
+});
+
+// ===================== 后端统一接口预留（完整全套） =====================
+const baseUrl = '/api/v1/evaluate';
+function reqApi(url){
+  alert('【前端请求后端接口】\n接口地址：' + baseUrl + url + '\n已全部预留，可直接对接开发');
+}
+</script>
+</body>
+</html>

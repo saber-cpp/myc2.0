@@ -804,8 +804,38 @@
             .then(() => { alert("工单转派成功"); closeModal(); loadAlertList(); });
         }
 
+        // 💡 彻底修复：真正的历史记录加载逻辑
         function lookElderHistory(id) {
-            alert("正在提取老人全生命周期健康/安防档案...");
+            const listContent = document.getElementById("historyListContent");
+            listContent.innerHTML = '<div style="padding:30px; text-align:center;"><i class="fa fa-spinner fa-spin"></i> 正在调取政务历史档案...</div>';
+            document.getElementById("historyModal").classList.add("active");
+
+            fetch(`${baseUrl}/api/gov/warning/elderHistory?alertId=${id}`)
+            .then(res => res.json())
+            .then(res => {
+                if(res.code !== 200) return;
+                document.getElementById("historyElderName").innerText = res.elderName;
+                
+                let html = '';
+                res.data.forEach(item => {
+                    html += `
+                    <div style="padding: 16px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px; color: #1e293b;">${item.content}</div>
+                            <div style="font-size: 12px; color: #64748b; margin-top: 4px;">来源：${item.device} | 处置人：${item.nurse}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: #94a3b8;">${item.time}</div>
+                            <div style="font-size: 11px; margin-top: 4px; color: ${item.status === '已归档' ? '#059669' : '#ea580c'}">${item.status}</div>
+                        </div>
+                    </div>`;
+                });
+                listContent.innerHTML = html || '<div style="padding:30px; text-align:center; color:#94a3b8;">该老人暂无其他历史预警记录。</div>';
+            });
+        }
+
+        function closeHistoryModal() {
+            document.getElementById("historyModal").classList.remove("active");
         }
 
         function closeModal() { document.getElementById("alertModal").classList.remove("active"); currentAlertId = null; }
@@ -924,5 +954,20 @@
         function viewElderGovInfo(id) { alert("老人详细档案载入中..."); }
         function callFamily() { alert("正在拨打紧急联系人家属电话..."); }
     </script>
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa fa-history text-blue-600 mr-2"></i><span id="historyElderName"></span> 的全生命周期告警台账</div>
+                <button class="modal-close" onclick="closeHistoryModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding:0;">
+                <div id="historyListContent" style="max-height: 400px; overflow-y: auto;">
+                    </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeHistoryModal()">关闭溯源</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

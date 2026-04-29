@@ -8,63 +8,21 @@
     <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
     <style>
-        /* ========== 全局基础样式统一 ========== */
-        :root {
-            --primary: #2563eb;
-            --primary-light: #eff6ff;
-            --primary-gradient: linear-gradient(135deg,#2563eb,#3b82f6);
-            --success: #059669;
-            --warning: #d97706;
-            --danger: #dc2626;
-            --gray-100: #f3f4f6;
-            --gray-200: #e5e7eb;
-            --gray-300: #d1d5db;
-            --gray-500: #6b7280;
-            --gray-700: #374151;
-            --text-color: #1f2937;
-            --border-color: #e5e7eb;
-            --card-shadow: 0 2px 12px rgba(0,0,0,0.06);
-            --card-shadow-hover: 0 8px 24px rgba(37,99,235,0.12);
-            --radius-sm: 6px;
-            --radius-md: 10px;
-            --radius-lg: 16px;
-            --transition: all 0.25s ease;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body { 
-            font-family: "Microsoft YaHei", system-ui, sans-serif; 
-            background-color: #f9fafb; 
-            color: var(--text-color);
-            line-height: 1.6;
-        }
-
-        /* 滚动条美化 */
+        :root { --primary: #2563eb; --primary-light: #eff6ff; --primary-gradient: linear-gradient(135deg,#2563eb,#3b82f6); --success: #059669; --warning: #d97706; --danger: #dc2626; --text-color: #1f2937; --border-color: #e5e7eb; --card-shadow: 0 2px 12px rgba(0,0,0,0.06); --card-shadow-hover: 0 8px 24px rgba(37,99,235,0.12); --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --transition: all 0.25s ease; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", system-ui, sans-serif; background-color: #f9fafb; color: var(--text-color); line-height: 1.6; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
         ::-webkit-scrollbar-track { background: #f5f5f5; }
 
-        /* ========== 标签样式 ========== */
-        .tag { 
-            padding: 3px 10px; 
-            border-radius: 6px; 
-            font-size: 12px; 
-            font-weight: 500; 
-            white-space: nowrap;
-            display: inline-block;
-        }
+        .tag { padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; display: inline-block; }
         .tag-wait { background: #eff6ff; color: #1d4ed8; }
         .tag-assign { background: #fff7ed; color: #f59e0b; }
         .tag-receive { background: #fffbeb; color: #d97706; }
         .tag-service { background: #ecfdf5; color: #059669; }
         .tag-done { background: #f3f4f6; color: #4b5563; }
-        .tag-cancel { background: #f9fafb; color: #9ca3af; }
         .tag-p1 { background: #fee2e2; color: #dc2626; animation: blink 1.2s infinite; }
         .tag-p2 { background: #eff6ff; color: #1d4ed8; }
         .tag-p3 { background: #f0fdf4; color: #065f46; }
@@ -72,270 +30,69 @@
         .tag-online {background:#f0fdf4;color:#16a34a;}
         .tag-offline {background:#f3f4f6;color:#6b7280;}
 
-        /* ========== 卡片通用 ========== */
-        .card { 
-            background: #ffffff; 
-            border-radius: var(--radius-md); 
-            box-shadow: var(--card-shadow); 
-            border: 1px solid var(--border-color);
-            transition: var(--transition);
-        }
-        .card:hover {
-            box-shadow: var(--card-shadow-hover);
-        }
+        .card { background: #ffffff; border-radius: var(--radius-md); box-shadow: var(--card-shadow); border: 1px solid var(--border-color); transition: var(--transition); }
+        .card:hover { box-shadow: var(--card-shadow-hover); }
 
-        /* ========== 侧边弹窗 ========== */
-        .slide-panel { 
-            transform: translateX(100%); 
-            transition: transform 0.3s ease; 
-        }
+        .slide-panel { transform: translateX(100%); transition: transform 0.3s ease; }
         .slide-panel.open { transform: translateX(0); }
-
-        /* 消息角标 */
         .badge {position:relative;}
-        .badge::after{
-            content:attr(data-num);
-            position:absolute;
-            top:-6px;right:-6px;
-            background:#dc2626;
-            color:#fff;
-            border-radius:99px;
-            width:18px;height:18px;
-            font-size:11px;
-            display:flex;
-            align-items:center;justify-content:center;
-        }
-
-        /* 闪烁动画 */
-        @keyframes blink {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 1; }
-        }
+        .badge::after{ content:attr(data-num); position:absolute; top:-6px;right:-6px; background:#dc2626; color:#fff; border-radius:99px; width:18px;height:18px; font-size:11px; display:flex; align-items:center;justify-content:center; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
         .blink-red{animation:blink 1s infinite;color:red;}
 
-        /* ========== 弹窗通用 ========== */
-        .modal-backdrop{
-            background:rgba(0,0,0,0.45);
-            position:fixed;inset:0;
-            z-index:998;display:none
-        }
-        .modal-box{
-            position:fixed;
-            top:50%;left:50%;
-            transform:translate(-50%,-50%);
-            width:720px;
-            background:#fff;
-            border-radius:var(--radius-lg);
-            box-shadow:0 10px 30px rgba(0,0,0,0.15);
-            z-index:999;
-            padding:28px;
-            display:none;
-            max-height:85vh;
-            overflow-y:auto
-        }
+        .modal-backdrop{ background:rgba(0,0,0,0.45); position:fixed;inset:0; z-index:998;display:none }
+        .modal-box{ position:fixed; top:50%;left:50%; transform:translate(-50%,-50%); width:720px; background:#fff; border-radius:var(--radius-lg); box-shadow:0 10px 30px rgba(0,0,0,0.15); z-index:999; padding:28px; display:none; max-height:85vh; overflow-y:auto }
         .modal-show{display:block!important}
 
-        /* 滑块样式 */
-        .slider{
-            width:100%;height:8px;
-            background:#e5e7eb;border-radius:4px;
-            outline:none;-webkit-appearance:none
-        }
-        .slider::-webkit-slider-thumb{
-            -webkit-appearance:none;
-            width:18px;height:18px;
-            border-radius:50%;
-            background:var(--primary);
-            cursor:pointer;
-            border: 2px solid #fff;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-        }
-
-        .rule-item{
-            border:1px solid var(--border-color);
-            border-radius:var(--radius-sm);
-            padding:16px 20px;
-            margin-bottom:14px;
-            background: #fafafa;
-        }
+        .slider{ width:100%;height:8px; background:#e5e7eb;border-radius:4px; outline:none;-webkit-appearance:none }
+        .slider::-webkit-slider-thumb{ -webkit-appearance:none; width:18px;height:18px; border-radius:50%; background:var(--primary); cursor:pointer; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+        .rule-item{ border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px 20px; margin-bottom:14px; background: #fafafa; }
         
-        /* ========== 分页样式 ========== */
-        .pagination .page-item { 
-            width:34px; height:34px; 
-            display:inline-flex; 
-            align-items:center; justify-content:center; 
-            border-radius:var(--radius-sm); 
-            cursor:pointer;
-            border: 1px solid var(--border-color);
-            font-size: 14px;
-            transition: var(--transition);
-        }
-        .pagination .page-item.active { 
-            background:var(--primary); 
-            color:#fff;
-            border-color: var(--primary);
-        }
-        .pagination .page-item:hover:not(.active) {
-            border-color: var(--primary);
-            color: var(--primary);
-        }
+        .pagination .page-item { min-width:34px; padding:0 12px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--radius-sm); cursor:pointer; border: 1px solid var(--border-color); font-size: 14px; transition: var(--transition); user-select: none; white-space:nowrap; }
+        .pagination .page-item.active { background:var(--primary); color:#fff; border-color: var(--primary); }
+        .pagination .page-item:hover:not(.active):not(.disabled) { border-color: var(--primary); color: var(--primary); }
+        .pagination .page-item.disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; border-color: #e5e7eb; }
+        
+        .table-container { max-height:520px; overflow-y:auto; }
 
-        /* 表格容器 */
-        .table-container { 
-            max-height:520px; 
-            overflow-y:auto; 
-        }
-
-        /* ========== 政务版侧边栏&顶部导航 ========== */
         .container {display: flex;min-height: 100vh;}
-
-        /* 侧边栏 */
-        .sidebar {
-            width: 190px;
-            background: #ffffff;
-            border-right: 1px solid var(--border-color);
-            height: 100vh;
-            position: fixed;
-            left: 0;top: 0;
-            padding: 24px 0;
-            overflow-y: auto;
-            z-index: 100;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
-        }
-
-        .logo {
-            padding: 0 22px 30px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logo-icon {
-            width: 40px;height: 40px;
-            background: var(--primary-gradient);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;justify-content: center;
-            color: white;font-size: 22px;
-        }
-
+        .sidebar { width: 190px; background: #ffffff; border-right: 1px solid var(--border-color); height: 100vh; position: fixed; left: 0;top: 0; padding: 24px 0; overflow-y: auto; z-index: 100; box-shadow: 2px 0 10px rgba(0,0,0,0.05); }
+        .logo { padding: 0 22px 30px; display: flex; align-items: center; gap: 12px; }
+        .logo-icon { width: 40px;height: 40px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center;justify-content: center; color: white;font-size: 22px; }
         .logo-text h1 {font-size: 18px;font-weight: 700;color: #111;}
-        .logo-text p {font-size: 12px;color: var(--gray-500);margin-top:3px;}
-
-        .menu-item {
-            display: flex;align-items: center;
-            gap: 12px;padding: 14px 22px;
-            color: var(--gray-700);
-            text-decoration: none;font-size: 14px;
-            transition: var(--transition);cursor: pointer;
-        }
-
-        .menu-item:hover {
-            background: var(--primary-light);
-            color: var(--primary);
-        }
-        .menu-item.active {
-            background: var(--primary-light);
-            color: var(--primary);
-            border-right: 4px solid var(--primary);
-            font-weight: 500;
-        }
-
-        .menu-item .badge {
-            margin-left: auto;
-            background: var(--danger);
-            color: #fff;
-            font-size: 11px;
-            padding: 2px 8px;border-radius: 12px;
-        }
-
+        .logo-text p {font-size: 12px;color: #6b7280;margin-top:3px;}
+        .menu-item { display: flex;align-items: center; gap: 12px;padding: 14px 22px; color: #374151; text-decoration: none;font-size: 14px; transition: var(--transition);cursor: pointer; }
+        .menu-item:hover { background: var(--primary-light); color: var(--primary); }
+        .menu-item.active { background: var(--primary-light); color: var(--primary); border-right: 4px solid var(--primary); font-weight: 500; }
+        .menu-item .badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; padding: 2px 8px;border-radius: 12px; }
         .submenu {display: none;overflow: hidden;}
-        .submenu-item {
-            display: flex;align-items: center;
-            padding: 11px 22px 11px 40px;
-            color: var(--gray-700);
-            text-decoration: none;font-size: 13px;
-            transition: var(--transition);
-        }
+        .submenu-item { display: flex;align-items: center; padding: 11px 22px 11px 40px; color: #374151; text-decoration: none;font-size: 13px; transition: var(--transition); }
         .submenu-item:hover {background:#f9fafb;color:var(--primary);}
         .submenu-item.active {color:var(--primary);font-weight:500;}
         .menu-arrow {margin-left: auto;font-size: 12px;transition: transform 0.25s;}
         .menu-arrow.open {transform: rotate(90deg);}
-
-        .ai-assistant {
-            position: sticky;bottom: 24px;margin: 18px;
-            background: var(--primary-light);
-            border-radius: var(--radius-md);
-            padding: 20px;
-            border:1px solid #bfdbfe;
-        }
+        .ai-assistant { position: sticky;bottom: 24px;margin: 18px; background: var(--primary-light); border-radius: var(--radius-md); padding: 20px; border:1px solid #bfdbfe; }
         .ai-assistant h3 {font-size:14px;font-weight:600;color:#1e40af;}
         .ai-assistant p {font-size:11px;color:#64748b;margin:8px 0 14px;}
-        .ai-assistant button {
-            width:100%;background:var(--primary-gradient);
-            color:#fff;border:none;border-radius:var(--radius-sm);
-            padding:10px 0;font-size:13px;cursor:pointer;
-            font-weight:500;transition:var(--transition);
-        }
+        .ai-assistant button { width:100%;background:var(--primary-gradient); color:#fff;border:none;border-radius:var(--radius-sm); padding:10px 0;font-size:13px;cursor:pointer; font-weight:500;transition:var(--transition); }
         .ai-assistant button:hover {opacity:0.92;transform:translateY(-2px);}
 
-        /* 主内容区 */
         .main-content {flex:1;margin-left:190px;}
-
-        .top-nav {
-            background:#fff;
-            border-bottom:1px solid var(--border-color);
-            padding:16px 30px;
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            box-shadow:0 1px 6px rgba(0,0,0,0.04);
-        }
+        .top-nav { background:#fff; border-bottom:1px solid var(--border-color); padding:16px 30px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 6px rgba(0,0,0,0.04); }
         .nav-left {display:flex;align-items:center;gap:28px;}
         .nav-menu {display:flex;gap:38px;}
-        .nav-menu a {
-            text-decoration:none;color:var(--gray-700);
-            font-size:14px;font-weight:500;padding:8px 0;
-            transition:var(--transition);
-        }
-        .nav-menu a.active {
-            color:var(--primary);
-            border-bottom:2px solid var(--primary);
-        }
+        .nav-menu a { text-decoration:none;color:#374151; font-size:14px;font-weight:500;padding:8px 0; transition:var(--transition); }
+        .nav-menu a.active { color:var(--primary); border-bottom:2px solid var(--primary); }
         .nav-right {display:flex;align-items:center;gap:30px;}
-        .nav-notification {position:relative;font-size:18px;color:var(--gray-700);}
-        .nav-notification .badge {
-            position:absolute;top:-5px;right:-5px;
-            background:var(--danger);color:#fff;
-            font-size:10px;width:16px;height:16px;
-            border-radius:50%;display:flex;align-items:center;justify-content:center;
-        }
-        .nav-time,.nav-weather {font-size:14px;color:var(--gray-700);}
+        .nav-notification {position:relative;font-size:18px;color:#374151;}
+        .nav-notification .badge { position:absolute;top:-5px;right:-5px; background:var(--danger);color:#fff; font-size:10px;width:16px;height:16px; border-radius:50%;display:flex;align-items:center;justify-content:center; }
+        .nav-time,.nav-weather {font-size:14px;color:#374151;}
         .nav-weather {display:flex;align-items:center;gap:6px;}
         .nav-user {display:flex;align-items:center;gap:10px;cursor:pointer;}
         .nav-user img {width:36px;height:36px;border-radius:50%;background:#eee;object-fit:cover;}
-
         .content-wrapper {padding:30px;}
-        .header {
-            display:flex;justify-content:space-between;align-items:center;
-            margin-bottom:26px;background:#fff;
-            padding:22px 28px;border-radius:var(--radius-md);
-            box-shadow:var(--card-shadow);
-        }
-        .header-title {font-size:24px;font-weight:700;color:#111;}
-        .header-right {display:flex;gap:14px;flex-wrap:wrap;}
-
-        /* ========== 按钮统一美化 ========== */
-        .btn {
-            padding:10px 20px;
-            border-radius:var(--radius-sm);
-            border:none;cursor:pointer;
-            font-size:14px;
-            display:inline-flex;align-items:center;gap:6px;
-            transition:var(--transition);font-weight:500;
-            white-space: nowrap;
-        }
+        
+        .btn { padding:10px 20px; border-radius:var(--radius-sm); border:none;cursor:pointer; font-size:14px; display:inline-flex;align-items:center;gap:6px; transition:var(--transition);font-weight:500; white-space: nowrap; }
         .btn-primary {background:var(--primary-gradient);color:#fff;}
         .btn-primary:hover {transform:translateY(-2px);box-shadow:0 4px 12px rgba(37,99,235,0.25);}
         .btn-success {background:var(--success);color:#fff;}
@@ -345,210 +102,57 @@
         .btn-outline {background:#fff;color:var(--text-color);border:1px solid var(--border-color);}
         .btn-outline:hover {border-color:var(--primary);color:var(--primary);}
 
-        /* ========== 表格全局居中对齐 ========== */
-        table th,
-        table td {
-            text-align: center;
-            vertical-align: middle;
-        }
-        table td:first-child,
-        table th:first-child {
-            text-align: center;
-        }
-
-        /* ========== 强制锁死图表高度，彻底解决延伸问题 ========== */
-        #chartStatus, #chartCarer {
-            display: block !important;
-            height: 180px !important;
-            max-height: 180px !important;
-            width: 100% !important;
-        }
+        table th, table td { text-align: center; vertical-align: middle; }
+        table td:first-child, table th:first-child { text-align: center; }
+        #chartStatus, #chartCarer { display: block !important; height: 180px !important; max-height: 180px !important; width: 100% !important; }
     </style>
 </head>
 
 <body class="bg-gray-50">
-    <!-- 侧边栏（政务版） -->
     <aside class="sidebar">
         <div class="logo">
-            <div class="logo-icon">
-                <i class="fa fa-cloud"></i>
-            </div>
-            <div class="logo-text">
-                <h1>智护颐年</h1>
-                <p>智慧养老服务资源调度平台</p>
-            </div>
+            <div class="logo-icon"><i class="fa fa-cloud"></i></div>
+            <div class="logo-text"><h1>智护颐年</h1><p>智慧养老服务资源调度平台</p></div>
         </div>
-
         <div class="menu">
-            <a href="#" class="menu-item">
-                <i class="fa fa-home"></i>
-                <span>首页总览</span>
-            </a>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-user"></i>
-                <span>老人综合管理</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">老人档案管理</a>
-                <a href="#" class="submenu-item">失能等级评估</a>
-                <a href="#" class="submenu-item">特殊老人管理</a>
-                <a href="#" class="submenu-item">家属绑定管理</a>
-                <a href="#" class="submenu-item">老人台账统计</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-heartbeat"></i>
-                <span>健康监测管理</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">实时健康数据</a>
-                <a href="#" class="submenu-item">慢病专项管理</a>
-                <a href="#" class="submenu-item">用药管理中心</a>
-                <a href="#" class="submenu-item">体检档案记录</a>
-                <a href="#" class="submenu-item">健康趋势分析</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-exclamation-triangle"></i>
-                <span>安全风险预警</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">实时告警中心</a>
-                <a href="#" class="submenu-item">跌倒/离床预警</a>
-                <a href="#" class="submenu-item">电子围栏管控</a>
-                <a href="#" class="submenu-item">居家安防预警</a>
-                <a href="#" class="submenu-item">预警处置闭环</a>
-            </div>
-
-            <div class="menu-item active" onclick="toggleSubmenu(this)">
-                <i class="fa fa-calendar"></i>
-                <span>服务资源调度</span>
-                <i class="fa fa-angle-right menu-arrow open"></i>
-            </div>
-            <div class="submenu" style="display:block;">
-                <a href="#" class="submenu-item active">工单智能派单</a>
-                <a href="#" class="submenu-item">上门服务管理</a>
-                <a href="#" class="submenu-item">照护计划定制</a>
-                <a href="#" class="submenu-item">服务评价管理</a>
-                <a href="#" class="submenu-item">服务时长监管</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-users"></i>
-                <span>人员队伍管理</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">护理人员档案</a>
-                <a href="#" class="submenu-item">排班考勤管理</a>
-                <a href="#" class="submenu-item">资质证书管理</a>
-                <a href="#" class="submenu-item">绩效考核管理</a>
-                <a href="#" class="submenu-item">培训学习管理</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-microchip"></i>
-                <span>智能设备物联</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">设备统一接入</a>
-                <a href="#" class="submenu-item">穿戴设备监控</a>
-                <a href="#" class="submenu-item">居家智能硬件</a>
-                <a href="#" class="submenu-item">设备故障报修</a>
-                <a href="#" class="submenu-item">设备数据统计</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-robot"></i>
-                <span>AI智慧养老</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">AI健康研判</a>
-                <a href="#" class="submenu-item">AI智能派单</a>
-                <a href="#" class="submenu-item">反诈智能防护</a>
-                <a href="#" class="submenu-item">情绪AI识别</a>
-                <a href="#" class="submenu-item">智能营养配餐</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-heart"></i>
-                <span>关怀活动管理</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">上门探访记录</a>
-                <a href="#" class="submenu-item">心理慰藉服务</a>
-                <a href="#" class="submenu-item">社区活动管理</a>
-                <a href="#" class="submenu-item">节日慰问关怀</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-bar-chart"></i>
-                <span>数据分析大屏</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">全域养老看板</a>
-                <a href="#" class="submenu-item">人口结构分析</a>
-                <a href="#" class="submenu-item">风险分布统计</a>
-                <a href="#" class="submenu-item">民政上报报表</a>
-            </div>
-
-            <div class="menu-item" onclick="toggleSubmenu(this)">
-                <i class="fa fa-cog"></i>
-                <span>系统权限管理</span>
-                <i class="fa fa-angle-right menu-arrow"></i>
-            </div>
-            <div class="submenu">
-                <a href="#" class="submenu-item">区域组织管理</a>
-                <a href="#" class="submenu-item">账号角色管理</a>
-                <a href="#" class="submenu-item">菜单权限配置</a>
-                <a href="#" class="submenu-item">系统字典配置</a>
-                <a href="#" class="submenu-item">操作日志查询</a>
-                <a href="#" class="submenu-item">数据备份恢复</a>
-            </div>
+            <a href="index1.html" class="menu-item"><i class="fa fa-home"></i><span>首页总览</span></a>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-user"></i><span>老人综合管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="index2.1.html" class="submenu-item">老人档案管理</a><a href="index2.2.html" class="submenu-item">失能等级评估</a><a href="index2.3.html" class="submenu-item">特殊老人管理</a><a href="index2.4.html" class="submenu-item">家属绑定管理</a><a href="index2.5.html" class="submenu-item">老人台账统计</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-heartbeat"></i><span>健康监测管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="index3.1.html" class="submenu-item">实时健康数据</a><a href="index3.2.html" class="submenu-item">慢病专项管理</a><a href="index3.3.html" class="submenu-item">用药管理中心</a><a href="index3.4.html" class="submenu-item">体检档案记录</a><a href="index3.5.html" class="submenu-item">健康趋势分析</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-exclamation-triangle"></i><span>安全风险预警</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="index4.1.html" class="submenu-item">实时告警中心</a><a href="index4.2.html" class="submenu-item">跌倒/离床预警</a><a href="index4.3.html" class="submenu-item">电子围栏管控</a><a href="index4.4.html" class="submenu-item">居家安防预警</a><a href="index4.5.html" class="submenu-item">预警处置闭环</a></div>
+            <div class="menu-item active" onclick="toggleSubmenu(this)"><i class="fa fa-calendar"></i><span>服务资源调度</span><i class="fa fa-angle-right menu-arrow open"></i></div>
+            <div class="submenu" style="display:block;"><a href="#" class="submenu-item active">工单智能派单</a><a href="index5.2.html" class="submenu-item">上门服务管理</a><a href="index5.3.html" class="submenu-item">照护计划定制</a><a href="index5.4.html" class="submenu-item">服务评价管理</a><a href="index5.5.html" class="submenu-item">服务时长监管</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-users"></i><span>人员队伍管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">护理人员档案</a><a href="#" class="submenu-item">排班考勤管理</a><a href="#" class="submenu-item">资质证书管理</a><a href="#" class="submenu-item">绩效考核管理</a><a href="#" class="submenu-item">培训学习管理</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-microchip"></i><span>智能设备物联</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">设备统一接入</a><a href="#" class="submenu-item">穿戴设备监控</a><a href="#" class="submenu-item">居家智能硬件</a><a href="#" class="submenu-item">设备故障报修</a><a href="#" class="submenu-item">设备数据统计</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-robot"></i><span>AI智慧养老</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">AI健康研判</a><a href="#" class="submenu-item">AI智能派单</a><a href="#" class="submenu-item">反诈智能防护</a><a href="#" class="submenu-item">情绪AI识别</a><a href="#" class="submenu-item">智能营养配餐</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-heart"></i><span>关怀活动管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">上门探访记录</a><a href="#" class="submenu-item">心理慰藉服务</a><a href="#" class="submenu-item">社区活动管理</a><a href="#" class="submenu-item">节日慰问关怀</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-bar-chart"></i><span>数据分析大屏</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">全域养老看板</a><a href="#" class="submenu-item">人口结构分析</a><a href="#" class="submenu-item">风险分布统计</a><a href="#" class="submenu-item">民政上报报表</a></div>
+            <div class="menu-item" onclick="toggleSubmenu(this)"><i class="fa fa-cog"></i><span>系统权限管理</span><i class="fa fa-angle-right menu-arrow"></i></div>
+            <div class="submenu"><a href="#" class="submenu-item">区域组织管理</a><a href="#" class="submenu-item">账号角色管理</a><a href="#" class="submenu-item">菜单权限配置</a><a href="#" class="submenu-item">系统字典配置</a><a href="#" class="submenu-item">操作日志查询</a><a href="#" class="submenu-item">数据备份恢复</a></div>
         </div>
-
-        <div class="ai-assistant">
-            <h3>AI助手小智</h3>
-            <p>为您提供智能决策建议</p>
-            <button>立即咨询</button>
-        </div>
+        <div class="ai-assistant"><h3>AI助手小智</h3><p>为您提供智能调度建议</p><button>立即咨询</button></div>
     </aside>
 
     <main class="main-content">
-        <!-- 顶部导航（政务版） -->
         <div class="top-nav">
             <div class="nav-left">
-                <button style="background:none; border:none; font-size:18px; color:#6b7280; margin-right:16px;">
-                    <i class="fa fa-bars"></i>
-                </button>
-                <div class="nav-menu">
-                    <a href="index1.html">首页</a>
-                    <a href="index5.1.html" class="active">工单智能派单</a>
-                    <a href="index5.2.html">上门服务管理</a>
-                    <a href="index5.3.html">照护计划定制</a>
-                    <a href="index5.4.html">服务评价管理</a>
-                    <a href="index5.5.html">预警处置闭环</a>
-                </div>
+                <button style="background:none; border:none; font-size:18px; color:#6b7280; margin-right:16px;"><i class="fa fa-bars"></i></button>
+                <div class="nav-menu"><a href="index1.html">首页</a><a href="index5.1.html" class="active">工单智能派单</a><a href="index5.2.html">上门服务管理</a><a href="index5.3.html">照护计划定制</a><a href="index5.4.html">服务评价管理</a></div>
             </div>
-                    <div class="nav-right">
-            <div class="nav-notification"><i class="fa fa-bell"></i><span class="badge">12</span></div>
-            <div class="nav-time" id="currentTime"></div>
-            <div class="nav-weather"><i class="fa fa-sun-o"></i><span>26℃ 多云</span></div>
-            <div class="nav-user" id="userBtn">
-                <img src="https://picsum.photos/id/1005/32/32">
-                <span>管理员 <i class="fa fa-angle-down"></i></span>
-
+            <div class="nav-right">
+                <div class="nav-notification"><i class="fa fa-bell"></i><span class="badge" data-num="12"></span></div>
+                <div class="nav-time" id="currentTime"></div>
+                <div class="nav-weather"><i class="fa fa-sun-o"></i><span>26℃ 多云</span></div>
+                <div class="nav-user" id="userBtn"><img src="https://picsum.photos/id/1005/32/32"><span>管理员 <i class="fa fa-angle-down"></i></span></div>
             </div>
         </div>
-    </div>
 
         <div class="p-6">
             <div class="mb-6 flex justify-between items-center flex-wrap gap-4">
@@ -557,110 +161,61 @@
                     <p class="text-sm text-gray-500 mt-1">服务资源调度中枢 · 自动派单管控 · 异常督办 · 护理员考核溯源</p>
                 </div>
                 <div class="flex gap-3 flex-wrap items-center">
-                    <label class="flex items-center gap-2 border rounded-lg px-3 py-2 bg-green-50">
-                        <span class="text-sm">智能派单总开关：</span>
-                        <input type="checkbox" checked class="w-4 h-4">
-                        <span class="text-green-600 text-sm font-medium">已开启</span>
+                    <label class="flex items-center gap-2 border rounded-lg px-3 py-2 bg-green-50" id="dispatchSwitchContainer">
+                        <span class="text-sm">智能派单总开关：</span><input type="checkbox" checked class="w-4 h-4" id="dispatchSwitch" onchange="toggleDispatchSwitch()">
+                        <span class="text-green-600 text-sm font-medium" id="dispatchSwitchText">已开启</span>
                     </label>
-                    <button onclick="openRuleModal()" class="btn btn-warning">
-                        <i class="fa fa-sliders"></i> 派单规则权重配置
-                    </button>
-                    <button class="btn btn-gov">手动强制派单</button>
-                    <button class="btn btn-gray-600 badge" data-num="3">操作审计日志</button>
+                    <button onclick="openRuleModal()" class="btn btn-warning"><i class="fa fa-sliders"></i> 派单规则权重配置</button>
+                    <button onclick="openManualModal()" class="btn btn-gov"><i class="fa fa-hand-pointer-o"></i> 手动强制派单</button>
+                    <button onclick="openLogModal()" class="btn btn-gray-600 badge log-btn" data-num="3" style="background:#4b5563;color:white;"><i class="fa fa-shield"></i> 操作审计日志</button>
                 </div>
             </div>
 
-            <div class="bg-red-50 border border-red-300 text-red-700 p-4 rounded-lg mb-6 flex justify-between items-center flex-wrap gap-3">
-                <div class="flex items-center gap-2">
-                    <i class="fa fa-exclamation-triangle blink-red text-lg"></i>
-                    <span class="font-medium">紧急督办提醒：当前存在 <strong class="text-red-600">5条一级跌倒告警工单待处置</strong>、3条超时未响应工单，请管理员尽快核查处理！</span>
-                </div>
-                <button class="btn btn-danger">一键督办处理</button>
+            <div id="emergencyBar" class="bg-red-50 border border-red-300 text-red-700 p-4 rounded-lg mb-6 flex justify-between items-center flex-wrap gap-3" style="display: none;">
+                <div class="flex items-center gap-2"><i class="fa fa-exclamation-triangle blink-red text-lg"></i><span class="font-medium">紧急督办提醒：当前存在 <strong class="text-red-600" id="topEmergencyNum">0</strong> 条一级告警工单待处置，请尽快派单！</span></div>
+                <button class="btn btn-danger" onclick="alert('督办提醒已向各社区网格下发')">一键督办处理</button>
             </div>
 
-            <!-- 统计卡片 整齐等宽对齐 -->
             <div class="grid grid-cols-6 gap-5 mb-6">
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">今日工单总量</div>
-                    <div class="text-2xl font-bold mt-2">86</div>
-                    <div class="text-xs text-gray-400 mt-1">待派:12 · 已派:48 · 完成:26</div>
-                </div>
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">派单响应率</div>
-                    <div class="text-2xl font-bold mt-2 text-green-600">94.2%</div>
-                    <div class="text-xs text-gray-400 mt-1">15分钟内接单</div>
-                </div>
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">护理员负载率</div>
-                    <div class="text-2xl font-bold mt-2">76%</div>
-                    <div class="text-xs text-red-600 mt-1">3人过载需调派</div>
-                </div>
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">紧急工单待处理</div>
-                    <div class="text-2xl font-bold mt-2 text-red-600">5</div>
-                    <div class="text-xs text-gray-400 mt-1">一级预警需优先处理</div>
-                </div>
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">平均响应时长</div>
-                    <div class="text-2xl font-bold mt-2">8.6 分钟</div>
-                    <div class="text-xs text-gray-400 mt-1">派单 → 接单耗时</div>
-                </div>
-                <div class="card p-5">
-                    <div class="text-xs text-gray-500">异常工单总数</div>
-                    <div class="text-2xl font-bold mt-2 text-red-600">3</div>
-                    <div class="text-xs text-gray-400 mt-1">拒接/超时/无人接单</div>
-                </div>
+                <div class="card p-5"><div class="text-xs text-gray-500">今日工单总量</div><div class="text-2xl font-bold mt-2" id="statTotal">0</div><div class="text-xs text-gray-400 mt-1">待派:<span id="statWait">0</span> · 已派:<span id="statAssign">0</span> · 完成:<span id="statDone">0</span></div></div>
+                <div class="card p-5"><div class="text-xs text-gray-500">派单响应率</div><div class="text-2xl font-bold mt-2 text-green-600" id="statResponse">0%</div><div class="text-xs text-gray-400 mt-1">15分钟内接单</div></div>
+                <div class="card p-5"><div class="text-xs text-gray-500">护理员负载率</div><div class="text-2xl font-bold mt-2" id="statLoad">0%</div><div class="text-xs text-red-600 mt-1"><span id="statOverload">0</span>人过载需调派</div></div>
+                <div class="card p-5"><div class="text-xs text-gray-500">紧急工单待处理</div><div class="text-2xl font-bold mt-2 text-red-600" id="statEmergency">0</div><div class="text-xs text-gray-400 mt-1">一级预警需优先处理</div></div>
+                <div class="card p-5"><div class="text-xs text-gray-500">平均响应时长</div><div class="text-2xl font-bold mt-2" id="statAvgTime">0 分钟</div><div class="text-xs text-gray-400 mt-1">派单 → 接单耗时</div></div>
+                <div class="card p-5"><div class="text-xs text-gray-500">异常工单总数</div><div class="text-2xl font-bold mt-2 text-red-600" id="statError">0</div><div class="text-xs text-gray-400 mt-1">拒接/超时/无人接单</div></div>
             </div>
 
-            <!-- 图表区域 只保留2个高端小众图表 -->
             <div class="grid grid-cols-2 gap-5 mb-6">
-                <div class="card p-5 col-span-1">
-                    <div class="text-sm font-medium mb-4">工单指标达成 · 子弹图</div>
-                    <canvas id="chartStatus"></canvas>
-                </div>
-                <div class="card p-5 col-span-1">
-                    <div class="text-sm font-medium mb-4">护理员综合负荷 · 极坐标面积图</div>
-                    <canvas id="chartCarer"></canvas>
-                </div>
+                <div class="card p-5 col-span-1"><div class="text-sm font-medium mb-4">工单指标达成 · 子弹图 (动态渲染)</div><canvas id="chartStatus"></canvas></div>
+                <div class="card p-5 col-span-1"><div class="text-sm font-medium mb-4">护理员综合负荷 · 极坐标面积图 (动态渲染)</div><canvas id="chartCarer"></canvas></div>
             </div>
 
-            <!-- 筛选栏统一对齐 -->
             <div class="card p-5 mb-5 flex flex-wrap gap-3 items-center">
-                <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
-                    <option>全部状态</option>
-                    <option>待派单</option>
-                    <option>已派单</option>
-                    <option>服务中</option>
-                    <option>已完成</option>
-                    <option>异常工单</option>
+                <select id="filterStatus" class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
+                    <option value="">全部状态</option><option value="待派单">待派单</option><option value="已派单">已派单</option>
+                    <option value="服务中">服务中</option><option value="已完成">已完成</option><option value="异常工单">异常工单</option>
                 </select>
-                <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
-                    <option>全部优先级</option>
-                    <option>一级（紧急）</option>
-                    <option>二级（常规）</option>
-                    <option>三级（预约）</option>
+                <select id="filterPriority" class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
+                    <option value="">全部优先级</option><option value="一级">一级（紧急）</option><option value="二级">二级（常规）</option><option value="三级">三级（预约）</option>
                 </select>
-                <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
-                    <option>全部护理员</option>
-                    <option>仅在岗护理员</option>
-                    <option>仅过载护理员</option>
+                <select id="filterWorker" class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-36">
+                    <option value="">全部护理员</option><option value="在岗">仅在岗护理员</option><option value="过载">仅过载护理员</option>
                 </select>
-                <input placeholder="搜索老人姓名/工单编号" class="border border-gray-200 rounded-lg px-3 py-2 text-sm flex-1 min-w-[220px] max-w-xs">
-                <button class="btn btn-primary">查询</button>
-                <button class="btn btn-outline">导出台账</button>
-                <button class="btn btn-success">批量派单</button>
-                <button class="btn btn-danger">批量取消工单</button>
+                <input id="filterKeyword" placeholder="搜索老人姓名/工单编号" class="border border-gray-200 rounded-lg px-3 py-2 text-sm flex-1 min-w-[220px] max-w-xs">
+                
+                <button onclick="loadOrderList()" class="btn btn-primary"><i class="fa fa-search"></i> 查询</button>
+                <button onclick="exportLedger()" class="btn btn-outline"><i class="fa fa-download"></i> 导出台账</button>
+                <button onclick="batchAssign()" class="btn btn-success"><i class="fa fa-rocket"></i> 批量派单</button>
+                <button onclick="batchCancel()" class="btn btn-danger"><i class="fa fa-trash"></i> 批量取消工单</button>
                 <button onclick="location.reload()" class="btn btn-primary"><i class="fa fa-refresh"></i> 刷新</button>
-                <button onclick="resetSearch()" class="btn btn-outline">清空筛选</button>
+                <button onclick="resetFilters()" class="btn btn-outline">清空筛选</button>
             </div>
 
-            <!-- 表格卡片 -->
             <div class="card overflow-hidden">
                 <div class="p-5 border-b flex justify-between items-center">
-                    <div class="font-medium text-base">工单派单管理列表（管理员管控）</div>
-                    <div class="text-sm text-gray-500">共 86 条记录</div>
+                    <div class="font-medium text-base">工单派单管理列表</div>
+                    <div class="text-sm text-gray-500">共 <span id="tableTotal">0</span> 条记录</div>
                 </div>
-
                 <div class="table-container">
                     <table class="w-full text-sm">
                         <thead>
@@ -672,112 +227,81 @@
                                 <th class="px-4 py-3 font-medium">优先级</th>
                                 <th class="px-4 py-3 font-medium">状态</th>
                                 <th class="px-4 py-3 font-medium">护理员/在岗状态</th>
-                                <th class="px-4 py-3 font-medium">派单时间</th>
-                                <th class="px-4 py-3 font-medium">管理员管控操作</th>
+                                <th class="px-4 py-3 font-medium">产生时间</th>
+                                <th class="px-4 py-3 font-medium text-center">管理员管控操作</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr class="border-t bg-red-50">
-                                <td class="px-4 py-3"><input type="checkbox" class="checkItem"></td>
-                                <td class="px-4 py-3">WO2025010001</td>
-                                <td class="px-4 py-3">张奶奶<br>138****1234</td>
-                                <td class="px-4 py-3">跌倒告警应急</td>
-                                <td class="px-4 py-3"><span class="tag tag-p1">一级紧急</span></td>
-                                <td class="px-4 py-3"><span class="tag tag-wait">待派单</span></td>
-                                <td class="px-4 py-3">- 未分派 - <span class="tag tag-online">在岗充足</span></td>
-                                <td class="px-4 py-3">2025-01-10 10:25</td>
-                                <td class="px-4 py-3">
-                                    <button onclick="openPanel()" class="text-blue-800 mr-2 font-medium"><i class="fa fa-paper-plane"></i>派单</button>
-                                    <button class="text-orange-600 mr-2"><i class="fa fa-phone"></i>电话督办</button>
-                                    <button class="text-gray-600">详情</button>
-                                </td>
-                            </tr>
-                            <tr class="border-t">
-                                <td class="px-4 py-3"><input type="checkbox" class="checkItem"></td>
-                                <td class="px-4 py-3">WO2025010002</td>
-                                <td class="px-4 py-3">王爷爷<br>139****5678</td>
-                                <td class="px-4 py-3">上门康复护理</td>
-                                <td class="px-4 py-3"><span class="tag tag-p2">二级常规</span></td>
-                                <td class="px-4 py-3"><span class="tag tag-assign">已派单</span></td>
-                                <td class="px-4 py-3">李护理员 <span class="tag tag-online">在岗</span></td>
-                                <td class="px-4 py-3">2025-01-10 09:15</td>
-                                <td class="px-4 py-3">
-                                    <button class="text-red-600 mr-2"><i class="fa fa-refresh"></i>强制召回重派</button>
-                                    <button class="text-gray-600">详情</button>
-                                </td>
-                            </tr>
-                            <tr class="border-t bg-orange-50">
-                                <td class="px-4 py-3"><input type="checkbox" class="checkItem"></td>
-                                <td class="px-4 py-3">WO2025010003</td>
-                                <td class="px-4 py-3">刘奶奶<br>137****4321</td>
-                                <td class="px-4 py-3">居家助洁服务</td>
-                                <td class="px-4 py-3"><span class="tag tag-p3">三级预约</span></td>
-                                <td class="px-4 py-3"><span class="tag tag-error">超时未接单</span></td>
-                                <td class="px-4 py-3">陈护理员 <span class="tag tag-offline">离线忙碌</span></td>
-                                <td class="px-4 py-3">2025-01-10 08:30</td>
-                                <td class="px-4 py-3">
-                                    <button class="text-red-600 mr-2 font-medium"><i class="fa fa-exclamation"></i>异常处理</button>
-                                    <button class="text-gray-600">详情</button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="orderTableBody"></tbody>
                     </table>
                 </div>
-
                 <div class="px-5 py-4 border-t flex justify-between items-center">
-                    <div class="text-sm text-gray-500">共 86 条数据</div>
-                    <div class="pagination flex gap-2">
-                        <div class="page-item">上一页</div>
-                        <div class="page-item active">1</div>
-                        <div class="page-item">2</div>
-                        <div class="page-item">3</div>
-                        <div class="page-item">...</div>
-                        <div class="page-item">9</div>
-                        <div class="page-item">下一页</div>
-                    </div>
+                    <div class="text-sm text-gray-500">当前显示第 <span id="pageCurrent">1</span> 页 / 共 <span id="pageTotal">1</span> 页</div>
+                    <div class="pagination flex gap-2" id="paginationBox">
+                        </div>
                 </div>
             </div>
         </div>
 
-        <!-- 右侧派单滑层 -->
-        <div id="slidePanel" class="slide-panel fixed right-0 top-0 w-[380px] h-full bg-white shadow-xl border-l z-50">
-            <div class="p-5 border-b flex justify-between items-center">
-                <div class="font-bold">智能派单 · 匹配最优护理员【管理员手动干预】</div>
+        <div id="slidePanel" class="slide-panel fixed right-0 top-0 w-[420px] h-full bg-white shadow-xl border-l z-50 flex flex-col">
+            <div class="p-5 border-b flex justify-between items-center bg-gray-50">
+                <div class="font-bold"><i class="fa fa-robot text-blue-600 mr-2"></i>智能派单 · 最优匹配算法</div>
                 <button onclick="closePanel()" class="text-gray-500 text-xl hover:text-gray-800">×</button>
             </div>
-            <div class="p-5">
-                <div class="mb-5 text-sm">
-                    <div class="font-medium mb-1">工单：WO2025010001</div>
-                    <div class="text-gray-500">张奶奶（82岁）· 跌倒告警应急 · 一级紧急必须优先处置</div>
-                </div>
-                <div class="text-sm font-medium mb-3">系统智能匹配（距离+技能+负载+在岗状态）</div>
-                <div class="space-y-4">
-                    <div class="border rounded-lg p-4 border-green-400 bg-green-50">
-                        <div class="flex justify-between">
-                            <div class="font-medium">李护理员【在岗正常】</div>
-                            <span class="text-green-600 text-xs">最优匹配</span>
-                        </div>
-                        <div class="text-xs text-gray-500 mt-2">距离：350米 | 技能：应急照护 | 负载：中 | 接单率：98%</div>
-                        <button class="mt-3 w-full bg-blue-800 text-white py-2 rounded-lg text-sm">立即强制派单</button>
-                    </div>
-                    <div class="border rounded-lg p-4">
-                        <div class="font-medium">张护理员【在岗正常】</div>
-                        <div class="text-xs text-gray-500 mt-2">距离：680米 | 技能：失能照护 | 负载：低</div>
-                        <button class="mt-3 w-full border py-2 rounded-lg text-sm hover:border-blue-500 hover:text-blue-600">选择派单</button>
-                    </div>
-                    <div class="border rounded-lg p-4 bg-red-50">
-                        <div class="font-medium text-red-600">王护理员【负载过载】</div>
-                        <div class="text-xs text-gray-500 mt-2">距离：920米 | 技能：应急处置 | 负载：高不建议派单</div>
-                        <button disabled class="mt-3 w-full border py-2 rounded-lg text-sm text-gray-400 bg-gray-50">禁止派单（过载）</button>
-                    </div>
-                </div>
-                <div class="mt-5 pt-4 border-t">
-                    <button class="w-full bg-orange-600 text-white py-2.5 rounded-lg text-sm">系统自动智能匹配派单</button>
-                </div>
+            <div class="p-5 flex-1 overflow-y-auto" id="matchPanelContent"></div>
+            <div class="p-5 border-t bg-gray-50">
+                <button onclick="autoAssign()" class="w-full bg-orange-600 text-white py-3 rounded-lg font-bold text-sm shadow-md hover:bg-orange-700 transition" id="btnAutoAssign">一键系统自动智能匹配派单</button>
             </div>
         </div>
 
-        <!-- 规则配置弹窗 -->
+        <div class="modal-box" id="detailModal" style="max-width: 600px;">
+            <div class="flex justify-between items-center mb-5 border-b pb-3">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa fa-file-text-o mr-2 text-blue-600"></i>工单详细信息</h2>
+                <button onclick="closeDetailModal()" class="text-gray-500 text-xl hover:text-gray-800">×</button>
+            </div>
+            <div id="detailContent" class="space-y-3 text-sm text-gray-700">
+                </div>
+            <div class="flex justify-end pt-4 mt-4 border-t">
+                <button onclick="closeDetailModal()" class="bg-gray-100 text-gray-700 px-5 py-2 rounded-lg text-sm hover:bg-gray-200">关闭</button>
+            </div>
+        </div>
+
+        <div class="modal-box" id="manualModal">
+            <div class="flex justify-between items-center mb-5 border-b pb-3">
+                <h2 class="text-lg font-bold text-blue-800"><i class="fa fa-hand-pointer-o mr-2"></i>管理员手动强制派单</h2>
+                <button onclick="closeManualModal()" class="text-gray-500 text-xl hover:text-gray-800">×</button>
+            </div>
+            <div class="mb-5">
+                <label class="block text-sm font-medium mb-2 text-gray-700">1. 请选择【待派发】的工单：</label>
+                <select id="manualOrderSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"></select>
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium mb-2 text-gray-700">2. 请指定接单护理员：</label>
+                <select id="manualWorkerSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"></select>
+            </div>
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button onclick="closeManualModal()" class="border border-gray-300 px-5 py-2 rounded-lg text-sm">取消</button>
+                <button onclick="submitManualDispatch()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm hover:bg-blue-700 shadow-sm">确认强制派发</button>
+            </div>
+        </div>
+
+        <div class="modal-box" id="logModal" style="max-width: 800px;">
+            <div class="flex justify-between items-center mb-5 border-b pb-3">
+                <h2 class="text-lg font-bold text-gray-800"><i class="fa fa-shield mr-2 text-blue-600"></i>系统操作审计日志 (Audit Logs)</h2>
+                <button onclick="closeLogModal()" class="text-gray-500 text-xl hover:text-gray-800">×</button>
+            </div>
+            <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr><th class="px-4 py-3 border-b">操作时间</th><th class="px-4 py-3 border-b">操作角色</th><th class="px-4 py-3 border-b">系统执行内容记录</th><th class="px-4 py-3 border-b">IP来源</th></tr>
+                    </thead>
+                    <tbody id="logTableBody"><tr><td colspan="4" class="text-center py-5"><i class="fa fa-spinner fa-spin"></i> 日志溯源中...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="flex justify-end pt-4 mt-4 border-t">
+                <button onclick="closeLogModal()" class="bg-gray-100 text-gray-700 px-5 py-2 rounded-lg text-sm hover:bg-gray-200">关闭审计面板</button>
+            </div>
+        </div>
+
         <div class="modal-backdrop" id="modalBackdrop"></div>
         <div class="modal-box" id="ruleModal">
             <div class="flex justify-between items-center mb-5">
@@ -794,166 +318,440 @@
                 </div>
             </div>
             <div class="font-medium mb-4">五大核心派单权重配置（0~100）</div>
-            <div class="rule-item">
-                <div class="flex justify-between mb-2"><span>距离就近优先权重</span><span class="text-blue-800 font-bold" id="val1">75</span></div>
-                <input type="range" min="0" max="100" value="75" class="slider" id="weight1" oninput="document.getElementById('val1').innerText=this.value">
-            </div>
-            <div class="rule-item">
-                <div class="flex justify-between mb-2"><span>护理员技能匹配权重</span><span class="text-blue-800 font-bold" id="val2">90</span></div>
-                <input type="range" min="0" max="100" value="90" class="slider" id="weight2" oninput="document.getElementById('val2').innerText=this.value">
-            </div>
-            <div class="rule-item">
-                <div class="flex justify-between mb-2"><span>护理员负载均衡权重</span><span class="text-blue-800 font-bold" id="val3">85</span></div>
-                <input type="range" min="0" max="100" value="85" class="slider" id="weight3" oninput="document.getElementById('val3').innerText=this.value">
-            </div>
-            <div class="rule-item">
-                <div class="flex justify-between mb-2"><span>历史服务好评优先权重</span><span class="text-blue-800 font-bold" id="val4">60</span></div>
-                <input type="range" min="0" max="100" value="60" class="slider" id="weight4" oninput="document.getElementById('val4').innerText=this.value">
-            </div>
-            <div class="rule-item">
-                <div class="flex justify-between mb-2"><span>在岗排班状态优先权重</span><span class="text-blue-800 font-bold" id="val5">100</span></div>
-                <input type="range" min="0" max="100" value="100" class="slider" id="weight5" oninput="document.getElementById('val5').innerText=this.value">
-            </div>
-            <div class="mb-6 mt-5">
-                <div class="font-medium mb-3">自动重派异常处理规则</div>
-                <div class="flex flex-wrap gap-4">
-                    <label class="flex items-center gap-2"><input type="checkbox" checked> 护理员拒单自动重派</label>
-                    <label class="flex items-center gap-2"><input type="checkbox" checked> 15分钟超时未接单自动重派</label>
-                    <label class="flex items-center gap-2"><input type="checkbox" checked> 最大自动重派3次后转人工</label>
-                </div>
-            </div>
-            <div class="mb-6">
-                <div class="font-medium mb-3">一级紧急工单应急策略</div>
-                <select class="border border-gray-200 px-3 py-2 rounded-lg w-full">
-                    <option>强制优先派单（忽略护理员负载）</option>
-                    <option>仅派给在岗空闲护理员</option>
-                    <option>强制管理员人工手动派单</option>
-                </select>
-            </div>
+            <div class="rule-item"><div class="flex justify-between mb-2"><span>距离就近优先权重</span><span class="text-blue-800 font-bold" id="val1">75</span></div><input type="range" min="0" max="100" value="75" class="slider" id="weight1" oninput="document.getElementById('val1').innerText=this.value"></div>
+            <div class="rule-item"><div class="flex justify-between mb-2"><span>护理员技能匹配权重</span><span class="text-blue-800 font-bold" id="val2">90</span></div><input type="range" min="0" max="100" value="90" class="slider" id="weight2" oninput="document.getElementById('val2').innerText=this.value"></div>
+            <div class="rule-item"><div class="flex justify-between mb-2"><span>护理员负载均衡权重</span><span class="text-blue-800 font-bold" id="val3">85</span></div><input type="range" min="0" max="100" value="85" class="slider" id="weight3" oninput="document.getElementById('val3').innerText=this.value"></div>
+            <div class="rule-item"><div class="flex justify-between mb-2"><span>历史服务好评优先权重</span><span class="text-blue-800 font-bold" id="val4">60</span></div><input type="range" min="0" max="100" value="60" class="slider" id="weight4" oninput="document.getElementById('val4').innerText=this.value"></div>
+            <div class="rule-item"><div class="flex justify-between mb-2"><span>在岗排班状态优先权重</span><span class="text-blue-800 font-bold" id="val5">100</span></div><input type="range" min="0" max="100" value="100" class="slider" id="weight5" oninput="document.getElementById('val5').innerText=this.value"></div>
             <div class="flex justify-end gap-4 mt-6 pt-4 border-t">
                 <button onclick="closeRuleModal()" class="border px-6 py-2 rounded-lg">取消</button>
-                <button onclick="saveDispatchRule()" class="bg-blue-800 text-white px-6 py-2 rounded-lg">保存配置并生效</button>
+                <button onclick="closeRuleModal(); alert('算法权重保存成功，即刻生效！')" class="bg-blue-800 text-white px-6 py-2 rounded-lg">保存配置并生效</button>
             </div>
         </div>
     </main>
 
     <script>
-        // 原有基础功能
-        function openPanel() { 
-            document.getElementById("slidePanel").classList.add("open"); 
-        }
-        function closePanel() { 
-            document.getElementById("slidePanel").classList.remove("open"); 
-        }
-        function openRuleModal(){
-            document.getElementById('modalBackdrop').classList.add('modal-show');
-            document.getElementById('ruleModal').classList.add('modal-show');
-        }
-        function closeRuleModal(){
-            document.getElementById('modalBackdrop').classList.remove('modal-show');
-            document.getElementById('ruleModal').classList.remove('modal-show');
-        }
-        function saveDispatchRule(){
-            let ruleData = {
-                mode: document.querySelector('input[name="dispatchMode"]:checked').value,
-                weightDistance: document.getElementById('weight1').value,
-                weightSkill: document.getElementById('weight2').value,
-                weightLoad: document.getElementById('weight3').value,
-                weightScore: document.getElementById('weight4').value,
-                weightOnline: document.getElementById('weight5').value
-            };
-            console.log(ruleData);
-            alert("规则保存成功");
-            closeRuleModal();
-        }
-        // 全选/取消全选
-        document.getElementById('checkAll').onchange = function(){
-            document.querySelectorAll('.checkItem').forEach(i=>i.checked = this.checked);
-        }
-        // 清空筛选
-        function resetSearch(){
-            document.querySelectorAll('select,input').forEach(i => {
-                if(i.type === 'checkbox' || i.type === 'radio'){
-                    i.checked = false;
-                } else {
-                    i.value = '';
-                }
-            });
-        }
-        // 菜单折叠展开
-        function toggleSubmenu(el){
-            let submenu = el.nextElementSibling;
-            let arrow = el.querySelector('.menu-arrow');
-            submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
-            arrow.classList.toggle('open');
-        }
+        const baseUrl = "http://127.0.0.1:8000/api/dispatch";
+        let currentOrderId = null;
+        let statusChartInst = null;
+        let carerChartInst = null;
+        
+        // 动态分页变量
+        let allOrdersData = [];
+        let currentPage = 1;
+        const pageSize = 10;
+        let dispatchEnabled = true;
 
-        // ======================
-        // 图表已彻底修复高度问题
-        // ======================
-        window.addEventListener('DOMContentLoaded', function() {
-            if(!document.getElementById('chartStatus')) return;
-
-            // 图表1：子弹图
-            const statusCtx = document.getElementById('chartStatus').getContext('2d');
-            new Chart(statusCtx, {
-                type: 'bar',
-                data: {
-                    labels: ['响应达标率','负载均衡率','技能匹配率','异常控制率'],
-                    datasets: [
-                        { label: '基准线', data: [100,100,100,100], backgroundColor: '#e2e8f0', barPercentage: 0.6, borderRadius:4 },
-                        { label: '预警红线', data: [80,75,85,90], backgroundColor: '#fef3c7', barPercentage:0.6, borderRadius:4 },
-                        { label: '实际达成', data: [94,76,89,96], backgroundColor: '#2563eb', barPercentage:0.6, borderRadius:6 }
-                    ]
-                },
-                options:{
-                    indexAxis:'y',
-                    responsive:true,
-                    maintainAspectRatio:false,
-                    plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:15,font:{size:11}}}},
-                    scales:{x:{max:100,grid:{display:false}},y:{grid:{display:false}}},
-                    animation:{duration:800}
-                }
-            });
-
-            // 图表2：极坐标面积图
-            const carerCtx = document.getElementById('chartCarer').getContext('2d');
-            new Chart(carerCtx, {
-                type: 'polarArea',
-                data: {
-                    labels: ['极低负载','低负载','正常负载','高负载','过载风险'],
-                    datasets: [{
-                        data: [8, 12, 26, 7, 3],
-                        backgroundColor: ['#10b981','#3b82f6','#f59e0b','#f97316','#ef4444'],
-                        borderWidth: 0, borderRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 15, font: { size: 11 } }},
-                        tooltip: { backgroundColor: '#fff', titleColor: '#111', bodyColor: '#333', borderColor: '#e5e7eb', borderWidth: 1 }
-                    },
-                    scales: { r: { ticks: { display: false }, grid: { display: false } }},
-                    animation: { duration: 800 }
-                }
-            });
+        window.addEventListener('DOMContentLoaded', () => {
+            loadOverview();
+            loadOrderList();
+            initCharts();
+            setInterval(updateTime, 1000);
+            updateTime();
+            document.getElementById('checkAll').onchange = function(){
+                document.querySelectorAll('.checkItem').forEach(i => i.checked = this.checked);
+            }
         });
 
-        // 实时时间显示
-function updateTime() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const h = String(now.getHours()).padStart(2, '0');
-  const m = String(now.getMinutes()).padStart(2, '0');
-  const s = String(now.getSeconds()).padStart(2, '0');
-  document.getElementById('currentTime').innerText = 
-    `${year}-${month}-${day} ${h}:${m}:${s}`;
-}
-setInterval(updateTime, 1000);
-updateTime();
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').innerText = now.toLocaleString('zh-CN', { hour12: false });
+        }
+        
+        function toggleDispatchSwitch() {
+            const cb = document.getElementById('dispatchSwitch');
+            const txt = document.getElementById('dispatchSwitchText');
+            const container = document.getElementById('dispatchSwitchContainer');
+            dispatchEnabled = cb.checked;
+            
+            if(dispatchEnabled) {
+                txt.innerText = '已开启';
+                txt.className = 'text-green-600 text-sm font-medium';
+                container.className = 'flex items-center gap-2 border rounded-lg px-3 py-2 bg-green-50';
+                alert("智能派单引擎已开启，支持一键自动分配！");
+            } else {
+                txt.innerText = '已关闭';
+                txt.className = 'text-gray-500 text-sm font-medium';
+                container.className = 'flex items-center gap-2 border rounded-lg px-3 py-2 bg-gray-100';
+                alert("智能派单引擎已关闭，当前仅支持管理员手动派发！");
+            }
+            loadOrderList(); // 重新渲染列表刷新按钮状态
+        }
+
+        function loadOverview() {
+            axios.get(baseUrl + "/overview").then(res => {
+                let d = res.data.data;
+                document.getElementById('statTotal').innerText = d.total;
+                document.getElementById('statWait').innerText = d.wait;
+                document.getElementById('statAssign').innerText = d.assigned;
+                document.getElementById('statDone').innerText = d.done;
+                document.getElementById('statResponse').innerText = d.responseRate + '%';
+                document.getElementById('statLoad').innerText = d.loadRate + '%';
+                document.getElementById('statOverload').innerText = d.overloadCount;
+                document.getElementById('statEmergency').innerText = d.emergency;
+                document.getElementById('statAvgTime').innerText = d.avgTime + ' 分钟';
+                document.getElementById('statError').innerText = d.errorCount;
+                
+                if(d.emergency > 0) {
+                    document.getElementById('emergencyBar').style.display = 'flex';
+                    document.getElementById('topEmergencyNum').innerText = d.emergency;
+                } else {
+                    document.getElementById('emergencyBar').style.display = 'none';
+                }
+            });
+        }
+
+        function loadOrderList() {
+            const status = document.getElementById('filterStatus').value;
+            const priority = document.getElementById('filterPriority').value;
+            const keyword = document.getElementById('filterKeyword').value;
+            
+            axios.get(baseUrl + "/orders", { params: { status, priority, keyword } }).then(res => {
+                allOrdersData = res.data.data;
+                currentPage = 1;
+                renderTable();
+            });
+        }
+        
+        function renderTable() {
+            const total = allOrdersData.length;
+            document.getElementById('tableTotal').innerText = total;
+            
+            const totalPages = Math.ceil(total / pageSize) || 1;
+            if(currentPage > totalPages) currentPage = totalPages;
+            
+            document.getElementById('pageCurrent').innerText = currentPage;
+            document.getElementById('pageTotal').innerText = totalPages;
+            
+            // 渲染动态分页 HTML
+            let pageHtml = `<div class="page-item ${currentPage === 1 ? 'disabled' : ''}" onclick="if(${currentPage}>1) {currentPage--; renderTable();}">上一页</div>`;
+            for(let i=1; i<=totalPages; i++) {
+                pageHtml += `<div class="page-item ${currentPage === i ? 'active' : ''}" onclick="currentPage=${i}; renderTable();">${i}</div>`;
+            }
+            pageHtml += `<div class="page-item ${currentPage === totalPages ? 'disabled' : ''}" onclick="if(${currentPage}<${totalPages}) {currentPage++; renderTable();}">下一页</div>`;
+            document.getElementById('paginationBox').innerHTML = pageHtml;
+
+            // 渲染当前页数据
+            const start = (currentPage - 1) * pageSize;
+            const currentData = allOrdersData.slice(start, start + pageSize);
+            
+            let html = '';
+            currentData.forEach(o => {
+                let pTag = o.priority.includes("一级") ? "tag-p1" : (o.priority.includes("二级") ? "tag-p2" : "tag-p3");
+                let sTag = o.status==="待派单" ? "tag-wait" : (o.status==="已派单" ? "tag-assign" : (o.status==="异常工单" ? "tag-error" : (o.status==="已取消" ? "tag-cancel" : "tag-done")));
+                let trClass = o.status==="异常工单" ? "bg-orange-50" : (o.priority.includes("一级") && o.status==="待派单" ? "bg-red-50" : "");
+                
+                let wState = o.workerState;
+                if(wState.includes("离线") || wState.includes("过载")) {
+                    wState = wState.replace(/\|/g, "").replace(/(离线忙碌|过载)/g, '<span class="tag tag-offline ml-2">$1</span>');
+                } else if(wState.includes("在岗")) {
+                    wState = wState.replace(/\|/g, "").replace(/(在岗正常)/g, '<span class="tag tag-online ml-2">$1</span>');
+                }
+
+                let btnHtml = "";
+                let aiBtnState = dispatchEnabled ? "" : "opacity-50 cursor-not-allowed";
+                let aiBtnClick = dispatchEnabled ? `openSmartPanel(${o.id})` : `alert('总开关已关闭，请使用手动强制派单')`;
+
+                if(o.status === "待派单") {
+                    btnHtml = `<button onclick="${aiBtnClick}" class="text-blue-800 mr-2 font-medium ${aiBtnState}"><i class="fa fa-paper-plane mr-1"></i>智能派单</button>
+                               <button class="text-orange-600 mr-2" onclick="phoneUrge(${o.id})"><i class="fa fa-phone"></i>电话督办</button>
+                               <button class="text-gray-600" onclick="viewOrderDetail(${o.id})">详情</button>`;
+                } else if(o.status === "异常工单") {
+                    btnHtml = `<button onclick="handleException(${o.id})" class="text-red-600 mr-2 font-medium"><i class="fa fa-exclamation mr-1"></i>异常处理</button>
+                               <button class="text-gray-600" onclick="viewOrderDetail(${o.id})">详情</button>`;
+                } else if (o.status === "已取消") {
+                    btnHtml = `<button class="text-gray-400 mr-2 cursor-not-allowed">已取消</button>
+                               <button class="text-gray-600" onclick="viewOrderDetail(${o.id})">详情</button>`;
+                } else {
+                    btnHtml = `<button onclick="alert('已发送召回指令给护理员')" class="text-red-600 mr-2"><i class="fa fa-refresh mr-1"></i>强制召回</button>
+                               <button class="text-gray-600" onclick="viewOrderDetail(${o.id})">详情</button>`;
+                }
+
+                html += `
+                <tr class="border-t ${trClass} hover:bg-gray-100 transition">
+                    <td class="px-4 py-3"><input type="checkbox" class="checkItem" value="${o.id}"></td>
+                    <td class="px-4 py-3">${o.orderNo}</td>
+                    <td class="px-4 py-3">${o.elder.replace(' (', '<br>').replace(')', '')}</td>
+                    <td class="px-4 py-3">${o.type}</td>
+                    <td class="px-4 py-3"><span class="tag ${pTag}">${o.priority}</span></td>
+                    <td class="px-4 py-3"><span class="tag ${sTag}">${o.status}</span></td>
+                    <td class="px-4 py-3 text-left">${wState}</td>
+                    <td class="px-4 py-3">${o.time}</td>
+                    <td class="px-4 py-3 text-center">${btnHtml}</td>
+                </tr>`;
+            });
+            document.getElementById('orderTableBody').innerHTML = html || '<tr><td colspan="9" class="py-5 text-gray-400 text-center">暂无符合条件的工单</td></tr>';
+            document.getElementById('checkAll').checked = false;
+        }
+
+        // 💡 修复：真实的电话督办与详情
+        function phoneUrge(id) {
+            axios.post(`${baseUrl}/urge?order_id=${id}`).then(res => {
+                alert(res.data.msg);
+            });
+        }
+        
+        function viewOrderDetail(id) {
+            axios.get(`${baseUrl}/order/detail?order_id=${id}`).then(res => {
+                if(res.data.code === 200) {
+                    let d = res.data.data;
+                    document.getElementById('detailContent').innerHTML = `
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><span class="text-gray-500">工单编号：</span> ${d.orderNo}</div>
+                            <div><span class="text-gray-500">工单类型：</span> ${d.type}</div>
+                            <div><span class="text-gray-500">服务对象：</span> <span class="font-bold text-black">${d.elder}</span></div>
+                            <div><span class="text-gray-500">联系电话：</span> ${d.phone}</div>
+                            <div><span class="text-gray-500">优先级：</span> ${d.priority}</div>
+                            <div><span class="text-gray-500">当前状态：</span> ${d.status}</div>
+                            <div><span class="text-gray-500">产生时间：</span> ${d.time}</div>
+                            <div><span class="text-gray-500">关联人员：</span> ${d.worker}</div>
+                        </div>
+                    `;
+                    document.getElementById('modalBackdrop').classList.add('modal-show');
+                    document.getElementById('detailModal').classList.add('modal-show');
+                }
+            });
+        }
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('modal-show');
+            checkBackdrop();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterStatus').value = "";
+            document.getElementById('filterPriority').value = "";
+            document.getElementById('filterWorker').value = "";
+            document.getElementById('filterKeyword').value = "";
+            loadOrderList();
+        }
+
+        function initCharts() {
+            if(!document.getElementById('chartStatus')) return;
+            axios.get(baseUrl + "/charts").then(res => {
+                let d = res.data.data;
+                if(statusChartInst) statusChartInst.destroy();
+                statusChartInst = new Chart(document.getElementById('chartStatus').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['响应达标率','负载均衡率','技能匹配率','异常控制率'],
+                        datasets: [
+                            { label: '基准线', data: [100,100,100,100], backgroundColor: '#e2e8f0', barPercentage: 0.6, borderRadius:4 },
+                            { label: '预警红线', data: [80,75,85,90], backgroundColor: '#fef3c7', barPercentage:0.6, borderRadius:4 },
+                            { label: '实际达成', data: d.status.actual, backgroundColor: '#2563eb', barPercentage:0.6, borderRadius:6 }
+                        ]
+                    },
+                    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:15,font:{size:11}}}}, scales:{x:{max:100,grid:{display:false}},y:{grid:{display:false}}}, animation:{duration:800} }
+                });
+
+                if(carerChartInst) carerChartInst.destroy();
+                carerChartInst = new Chart(document.getElementById('chartCarer').getContext('2d'), {
+                    type: 'polarArea',
+                    data: {
+                        labels: ['极低负载','低负载','正常负载','高负载','过载风险'],
+                        datasets: [{ data: d.carer.data, backgroundColor: ['#10b981','#3b82f6','#f59e0b','#f97316','#ef4444'], borderWidth: 0, borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 15, font: { size: 11 } }}, tooltip: { backgroundColor: '#fff', titleColor: '#111', bodyColor: '#333', borderColor: '#e5e7eb', borderWidth: 1 } }, scales: { r: { ticks: { display: false }, grid: { display: false } }}, animation: { duration: 800 } }
+                });
+            });
+        }
+
+        function exportLedger() {
+            const status = document.getElementById('filterStatus').value;
+            const priority = document.getElementById('filterPriority').value;
+            const keyword = document.getElementById('filterKeyword').value;
+            let url = `${baseUrl}/export?status=${status}&priority=${priority}&keyword=${keyword}`;
+            window.location.href = url;
+        }
+
+        function getSelectedIds() { return Array.from(document.querySelectorAll('.checkItem:checked')).map(cb => parseInt(cb.value)); }
+
+        function batchAssign() {
+            if(!dispatchEnabled) return alert("智能派单总开关已关闭，无法执行自动批量派单！请手动派发。");
+            const ids = getSelectedIds();
+            if(ids.length === 0) return alert("请在列表中先勾选需要批量派发的工单！");
+            
+            axios.post(`${baseUrl}/batch_auto`, { order_ids: ids }).then(res => {
+                alert(res.data.msg);
+                loadOrderList(); loadOverview(); initCharts();
+            });
+        }
+
+        function batchCancel() {
+            const ids = getSelectedIds();
+            if(ids.length === 0) return alert("请在列表中先勾选需要取消的工单！");
+            let reason = prompt("请输入批量取消的原因：");
+            if(!reason) return;
+            axios.post(`${baseUrl}/batch_cancel`, { order_ids: ids }).then(res => {
+                alert(res.data.msg);
+                loadOrderList(); loadOverview(); initCharts();
+            });
+        }
+
+        function openManualModal() {
+            axios.get(baseUrl + "/orders?status=待派单").then(res => {
+                let orders = res.data.data;
+                let html = '<option value="">--- 请选择待派发的工单 ---</option>';
+                orders.forEach(o => { html += `<option value="${o.id}">【${o.priority}】 ${o.orderNo} - ${o.elder} (${o.type})</option>`; });
+                document.getElementById('manualOrderSelect').innerHTML = html;
+            });
+            axios.get(baseUrl + "/workers").then(res => {
+                let workers = res.data.data;
+                let html = '<option value="">--- 请选择接单护理员 ---</option>';
+                workers.forEach(w => {
+                    let disabled = w.workload === '过载' ? 'disabled' : '';
+                    let suffix = disabled ? " ⛔(不可派)" : "";
+                    html += `<option value="${w.id}" ${disabled}>${w.name} [${w.status} | 负载${w.workload}] ${suffix}</option>`;
+                });
+                document.getElementById('manualWorkerSelect').innerHTML = html;
+            });
+            document.getElementById('modalBackdrop').classList.add('modal-show');
+            document.getElementById('manualModal').classList.add('modal-show');
+        }
+
+        function closeManualModal() {
+            document.getElementById('manualModal').classList.remove('modal-show');
+            checkBackdrop();
+        }
+
+        function submitManualDispatch() {
+            let orderId = document.getElementById('manualOrderSelect').value;
+            let workerId = document.getElementById('manualWorkerSelect').value;
+            if(!orderId || !workerId) return alert("请完整选择工单和护理员！");
+            
+            axios.post(`${baseUrl}/assign?order_id=${orderId}&worker_id=${workerId}`).then(res => {
+                alert("手动强制派发成功！数据已更新。");
+                closeManualModal(); loadOrderList(); loadOverview(); initCharts();
+            });
+        }
+
+        function openLogModal() {
+            const logBtns = document.querySelectorAll('.log-btn');
+            logBtns.forEach(btn => {
+                btn.removeAttribute('data-num');
+                btn.classList.remove('badge');
+            });
+
+            document.getElementById('modalBackdrop').classList.add('modal-show');
+            document.getElementById('logModal').classList.add('modal-show');
+            
+            axios.get(baseUrl + "/logs").then(res => {
+                let html = '';
+                res.data.data.forEach(log => {
+                    let userClass = log.user.includes('系统') ? 'text-blue-600 font-bold' : 'text-gray-800 font-medium';
+                    html += `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-4 py-3 text-gray-500">${log.time}</td>
+                            <td class="px-4 py-3 ${userClass}">${log.user}</td>
+                            <td class="px-4 py-3 text-gray-700">${log.action}</td>
+                            <td class="px-4 py-3 text-gray-400 text-xs">${log.ip}</td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('logTableBody').innerHTML = html;
+            });
+        }
+
+        function closeLogModal() {
+            document.getElementById('logModal').classList.remove('modal-show');
+            checkBackdrop();
+        }
+
+        function openSmartPanel(orderId) {
+            currentOrderId = orderId;
+            document.getElementById("matchPanelContent").innerHTML = '<div class="text-center py-10"><i class="fa fa-spinner fa-spin text-2xl text-blue-600"></i><p class="mt-3 text-gray-500">正在通过 AI 算法匹配最优资源...</p></div>';
+            document.getElementById("slidePanel").classList.add("open");
+            document.getElementById("btnAutoAssign").disabled = false;
+            document.getElementById("btnAutoAssign").className = "w-full bg-orange-600 text-white py-3 rounded-lg font-bold text-sm shadow-md hover:bg-orange-700 transition";
+            
+            axios.get(baseUrl + "/match?order_id=" + orderId).then(res => {
+                let d = res.data.data;
+                let html = `
+                    <div class="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                        <div class="font-bold text-blue-800 mb-1">目标工单：${d.order.no}</div>
+                        <div class="text-xs text-blue-600">${d.order.info}</div>
+                    </div>
+                    <div class="text-sm font-bold text-gray-700 mb-3 border-l-4 border-blue-600 pl-2">系统智能匹配排行</div>
+                    <div class="space-y-4">
+                `;
+                
+                d.workers.forEach((w, index) => {
+                    let boxClass = "border-gray-200";
+                    let btnClass = "border-gray-300 text-gray-600 hover:border-blue-600 hover:text-blue-600";
+                    let btnText = "强制选择派单";
+                    let disabled = "";
+                    
+                    if(index === 0 && w.score > 80) {
+                        boxClass = "border-green-400 bg-green-50 shadow-md";
+                        btnClass = "bg-blue-600 text-white hover:bg-blue-700 border-none";
+                    }
+                    if(w.color === "red") {
+                        boxClass = "border-red-200 bg-red-50 opacity-70";
+                        btnClass = "bg-gray-200 text-gray-400 cursor-not-allowed border-none";
+                        btnText = "禁止派单（负载过高）";
+                        disabled = "disabled";
+                    }
+
+                    html += `
+                        <div class="border rounded-lg p-4 transition ${boxClass}">
+                            <div class="flex justify-between items-center border-b pb-2 mb-2">
+                                <div class="font-bold text-base">${w.name} <span class="text-xs font-normal text-gray-500 ml-1">综合分: ${w.score}</span></div>
+                                <span class="tag text-xs" style="color:var(--${w.color}); background-color:var(--${w.color}-light); border: 1px solid var(--${w.color})">${w.tag}</span>
+                            </div>
+                            <div class="text-xs space-y-1 text-gray-600">
+                                <div><i class="fa fa-map-marker w-4 text-gray-400"></i> 距离事发地：<span class="font-medium text-black">${w.distance} 米</span></div>
+                                <div><i class="fa fa-wrench w-4 text-gray-400"></i> 具备技能：${w.skills}</div>
+                                <div><i class="fa fa-battery-half w-4 text-gray-400"></i> 当前状态：<span class="${w.color==='red'?'text-red-600 font-bold':''}">${w.status} | 负载${w.workload}</span></div>
+                            </div>
+                            <button ${disabled} onclick="assignOrder(${w.id})" class="mt-3 w-full border py-2 rounded-md text-sm font-medium transition ${btnClass}">${btnText}</button>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+                document.getElementById("matchPanelContent").innerHTML = html;
+            });
+        }
+
+        function closePanel() { document.getElementById("slidePanel").classList.remove("open"); }
+
+        function assignOrder(workerId) {
+            axios.post(`${baseUrl}/assign?order_id=${currentOrderId}&worker_id=${workerId}`).then(res => {
+                alert("工单分派成功！护理员已收到通知。");
+                closePanel(); loadOrderList(); loadOverview(); initCharts();
+            });
+        }
+
+        function autoAssign() {
+            axios.post(`${baseUrl}/auto?order_id=${currentOrderId}`).then(res => {
+                if(res.data.code === 200) {
+                    alert("系统已自动将工单分配给最优匹配护理员！");
+                    closePanel(); loadOrderList(); loadOverview(); initCharts();
+                } else {
+                    alert(res.data.msg);
+                }
+            });
+        }
+
+        function handleException(orderId) {
+            if(confirm("确定将此异常工单强行退回待派单池吗？")) {
+                axios.post(`${baseUrl}/exception?order_id=${orderId}`).then(res => {
+                    alert("异常已重置，请重新处理该工单。");
+                    loadOrderList(); loadOverview(); initCharts();
+                });
+            }
+        }
+
+        function checkBackdrop() {
+            if(!document.getElementById('ruleModal').classList.contains('modal-show') && 
+               !document.getElementById('manualModal').classList.contains('modal-show') &&
+               !document.getElementById('detailModal').classList.contains('modal-show') &&
+               !document.getElementById('logModal').classList.contains('modal-show')) {
+                document.getElementById('modalBackdrop').classList.remove('modal-show');
+            }
+        }
+
+        function toggleSubmenu(el){ let submenu = el.nextElementSibling; let arrow = el.querySelector('.menu-arrow'); submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block'; arrow.classList.toggle('open'); }
+        function openRuleModal(){ document.getElementById('modalBackdrop').classList.add('modal-show'); document.getElementById('ruleModal').classList.add('modal-show'); }
+        function closeRuleModal(){ document.getElementById('ruleModal').classList.remove('modal-show'); checkBackdrop(); }
     </script>
 </body>
 </html>

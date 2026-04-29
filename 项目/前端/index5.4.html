@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>服务时长监管 | 智护颐年智慧养老平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb',
+            success: '#10b981',
+            warning: '#f59e0b',
+            danger: '#ef4444',
+            info: '#6366f1',
+            orange: '#f97316',
+            gray: {
+              100: '#f3f4f6',
+              200: '#e5e7eb',
+              300: '#d1d5db',
+              800: '#1f2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['Source Han Sans CN', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .card-shadow {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      }
+      .content-auto {
+        content-visibility: auto;
+      }
+      .tag {
+        @apply px-2 py-1 rounded-full text-xs font-medium;
+      }
+      .btn-sm {
+        @apply px-2.5 py-1 text-xs rounded border;
+      }
+    }
+  </style>
+
+  <style>
+    :root {
+        --primary-color: #2564ebc7;
+        --primary-light: #eff6ff;
+        --primary-gradient: linear-gradient(135deg,#2563eb,#3b82f6);
+        --success-color: #10b981;
+        --success-light: #ecfdf5;
+        --warning-color: #f59e0b;
+        --warning-light: #fffbeb;
+        --danger-color: #ef4444;
+        --danger-light: #fee2e2;
+        --info-color: #4e46e57c;
+        --info-light: #f5f3ff;
+        --orange-light: #fff7ed;
+        --text-primary: #111827;
+        --text-secondary: #4b5563;
+        --text-light: #9ca3af;
+        --bg-light: #f3f4f6;
+        --bg-white: #ffffff;
+        --border-color: #e5e7eb;
+        --card-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        --card-shadow-hover: 0 8px 24px rgba(37,99,235,0.15);
+        --radius-sm: 6px;
+        --radius-md: 12px;
+        --radius-lg: 18px;
+        --transition: all 0.3s ease;
+    }
+
+    /* 沿用你原版侧边栏、顶部导航样式 完全不改动 */
+    .sidebar {
+        width: 190px;
+        background: var(--bg-white);
+        border-right: 1px solid var(--border-color);
+        height: 100vh;
+        position: fixed;
+        left: 0;top: 0;
+        padding: 20px 0;
+        overflow-y: auto;
+        z-index: 100;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.04);
+    }
+
+    .logo {
+        padding: 0 20px 28px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .logo-icon {
+        width: 38px;height: 38px;
+        background: var(--primary-gradient);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;justify-content: center;
+        color: white;font-size: 20px;
+    }
+
+    .logo-text h1 {font-size: 18px;font-weight: 700;color: #111;}
+    .logo-text p {font-size: 12px;color: var(--text-light);margin-top:2px;}
+
+    .menu-item {
+        display: flex;align-items: center;
+        gap: 12px;padding: 13px 20px;
+        color: var(--text-secondary);
+        text-decoration: none;font-size: 14px;
+        transition: var(--transition);cursor: pointer;
+    }
+
+    .menu-item:hover {
+        background: var(--primary-light);
+        color: var(--primary-color);
+    }
+    .menu-item.active {
+        background: var(--primary-light);
+        color: var(--primary-color);
+        border-right: 4px solid var(--primary-color);
+        font-weight: 500;
+    }
+
+    .menu-item .badge {
+        margin-left: auto;
+        background: var(--danger-color);
+        color: #fff;
+        font-size: 11px;
+        padding: 2px 7px;border-radius: 12px;
+    }
+
+    .submenu {display: none;overflow: hidden;}
+    .submenu-item {
+        display: flex;align-items: center;
+        padding: 10px 20px 10px 38px;
+        color: var(--text-secondary);
+        text-decoration: none;font-size: 13px;
+        transition: var(--transition);
+    }
+    .submenu-item:hover {background:#f9fafb;color:var(--primary-color);}
+    .submenu-item.active {color:var(--primary-color);font-weight:500;}
+    .menu-arrow {margin-left: auto;font-size: 12px;transition: transform 0.25s;}
+    .menu-arrow.open {transform: rotate(90deg);}
+
+    .ai-assistant {
+        position: sticky;bottom: 24px;margin: 18px;
+        background: var(--primary-light);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        border:1px solid #bfdbfe;
+    }
+    .ai-assistant h3 {font-size:14px;font-weight:600;color:#1e40af;}
+    .ai-assistant p {font-size:11px;color:#64748b;margin:8px 0 14px;}
+    .ai-assistant button {
+        width:100%;background:var(--primary-gradient);
+        color:#fff;border:none;border-radius:var(--radius-sm);
+        padding:10px 0;font-size:13px;cursor:pointer;
+        font-weight:500;transition:var(--transition);
+    }
+    .ai-assistant button:hover {opacity:0.92;transform:translateY(-2px);}
+
+    .main-content {flex:1;margin-left:190px;}
+
+    .top-nav {
+        background:#fff;
+        border-bottom:1px solid var(--border-color);
+        padding:16px 30px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        box-shadow:0 1px 6px rgba(0,0,0,0.04);
+    }
+    .nav-left {display:flex;align-items:center;gap:24px;}
+    .nav-menu {display:flex;gap:36px;}
+    .nav-menu a {
+        text-decoration:none;color:var(--text-secondary);
+        font-size:14px;font-weight:500;padding:6px 0;
+        transition:var(--transition);
+    }
+    .nav-menu a.active {
+        color:var(--primary-color);
+        border-bottom:2px solid var(--primary-color);
+    }
+    .nav-right {display:flex;align-items:center;gap:28px;}
+    .nav-notification {position:relative;font-size:18px;color:var(--text-secondary);}
+    .nav-notification .badge {
+        position:absolute;top:-5px;right:-5px;
+        background:var(--danger-color);color:#fff;
+        font-size:10px;width:16px;height:16px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+    }
+    .nav-time,.nav-weather {font-size:14px;color:var(--text-secondary);}
+    .nav-weather {display:flex;align-items:center;gap:6px;}
+    .nav-user {display:flex;align-items:center;gap:8px;cursor:pointer;}
+    .nav-user img {width:34px;height:34px;border-radius:50%;background:#eee;}
+    .content-wrapper {padding:30px;}
+  </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+
+<!-- 侧边栏导航 原版完整保留 -->
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">
+            <i class="fa fa-cloud"></i>
+        </div>
+        <div class="logo-text">
+            <h1>智护颐年</h1>
+            <p>智慧养老服务资源调度平台</p>
+        </div>
+    </div>
+
+    <div class="menu">
+        <a href="#" class="menu-item">
+            <i class="fa fa-home"></i>
+            <span>首页总览</span>
+        </a>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-user"></i>
+            <span>老人综合管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">老人档案管理</a>
+            <a href="#" class="submenu-item">失能等级评估</a>
+            <a href="#" class="submenu-item">特殊老人管理</a>
+            <a href="#" class="submenu-item">家属绑定管理</a>
+            <a href="#" class="submenu-item">老人台账统计</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-heartbeat"></i>
+            <span>健康监测管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">实时健康数据</a>
+            <a href="#" class="submenu-item">慢病专项管理</a>
+            <a href="#" class="submenu-item">用药管理中心</a>
+            <a href="#" class="submenu-item">体检档案记录</a>
+            <a href="#" class="submenu-item">健康趋势分析</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>安全风险预警</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">实时告警中心</a>
+            <a href="#" class="submenu-item">跌倒/离床预警</a>
+            <a href="#" class="submenu-item">电子围栏管控</a>
+            <a href="#" class="submenu-item">居家安防预警</a>
+            <a href="#" class="submenu-item">预警处置闭环</a>
+        </div>
+
+        <div class="menu-item active" onclick="toggleSubmenu(this)">
+            <i class="fa fa-calendar"></i>
+            <span>服务资源调度</span>
+            <i class="fa fa-angle-right menu-arrow open"></i>
+        </div>
+        <div class="submenu" style="display:block;">
+            <a href="#" class="submenu-item">工单智能派单</a>
+            <a href="#" class="submenu-item">上门服务管理</a>
+            <a href="#" class="submenu-item">服务评价管理</a>
+            <a href="#" class="submenu-item active">服务时长监管</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-users"></i>
+            <span>人员队伍管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">护理人员档案</a>
+            <a href="#" class="submenu-item">排班考勤管理</a>
+            <a href="#" class="submenu-item">资质证书管理</a>
+            <a href="#" class="submenu-item">绩效考核管理</a>
+            <a href="#" class="submenu-item">培训学习管理</a>
+            <a href="#" class="submenu-item">人员黑名单管理</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-microchip"></i>
+            <span>智能设备物联</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">设备统一接入</a>
+            <a href="#" class="submenu-item">穿戴设备监控</a>
+            <a href="#" class="submenu-item">居家智能硬件</a>
+            <a href="#" class="submenu-item">设备故障报修</a>
+            <a href="#" class="submenu-item">设备数据统计</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-robot"></i>
+            <span>AI智慧养老</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">AI健康研判</a>
+            <a href="#" class="submenu-item">AI智能派单</a>
+            <a href="#" class="submenu-item">反诈智能防护</a>
+            <a href="#" class="submenu-item">情绪AI识别</a>
+            <a href="#" class="submenu-item">智能营养配餐</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-heart"></i>
+            <span>关怀活动管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">上门探访记录</a>
+            <a href="#" class="submenu-item">心理慰藉服务</a>
+            <a href="#" class="submenu-item">社区活动管理</a>
+            <a href="#" class="submenu-item">节日慰问关怀</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-bar-chart"></i>
+            <span>数据分析大屏</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">全域养老看板</a>
+            <a href="#" class="submenu-item">人口结构分析</a>
+            <a href="#" class="submenu-item">风险分布统计</a>
+            <a href="#" class="submenu-item">民政上报报表</a>
+        </div>
+
+        <div class="menu-item" onclick="toggleSubmenu(this)">
+            <i class="fa fa-cog"></i>
+            <span>系统权限管理</span>
+            <i class="fa fa-angle-right menu-arrow"></i>
+        </div>
+        <div class="submenu">
+            <a href="#" class="submenu-item">区域组织管理</a>
+            <a href="#" class="submenu-item">账号角色管理</a>
+            <a href="#" class="submenu-item">菜单权限配置</a>
+            <a href="#" class="submenu-item">系统字典配置</a>
+            <a href="#" class="submenu-item">操作日志查询</a>
+            <a href="#" class="submenu-item">数据备份恢复</a>
+        </div>
+    </div>
+
+    <div class="ai-assistant">
+        <h3>AI助手小智</h3>
+        <p>为您提供智能决策建议</p>
+        <button>立即咨询</button>
+    </div>
+</aside>
+
+<main class="main-content">
+    <!-- 顶部导航 原版保留 -->
+    <div class="top-nav">
+        <div class="nav-left">
+            <button style="background:none; border:none; font-size:18px; color:#6b7280; margin-right:16px;">
+                <i class="fa fa-bars"></i>
+            </button>
+            <div class="nav-menu">
+                <a href="#">首页</a>
+                <a href="#">工单智能派单</a>
+                <a href="#">上门服务管理</a>
+                <a href="#">服务评价管理</a>
+                <a href="#" class="active">服务时长监管</a>
+            </div>
+        </div>
+        <div class="nav-right">
+            <div class="nav-notification"><i class="fa fa-bell"></i><span class="badge">8</span></div>
+            <div class="nav-time" id="currentTime"></div>
+            <div class="nav-weather"><i class="fa fa-sun-o"></i><span>26℃ 多云</span></div>
+            <div class="nav-user" id="userBtn">
+                <img src="https://picsum.photos/id/1005/32/32">
+                <span>管理员 <i class="fa fa-angle-down"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <!-- 页面标题区 -->
+        <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+            <div>
+                <h2 class="text-[22px] font-bold text-gray-800">服务时长监管管理</h2>
+                <p class="text-gray-500 mt-1">服务签到签退管控、时长合规校验、超时不足预警、护理员时长考核全流程监管</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+                <button class="bg-primary text-white px-3 py-1.5 rounded-lg text-sm" onclick="api('/api/v1/service-duration/overview/statistics')">
+                    <i class="fa fa-dashboard mr-1"></i>监管大屏
+                </button>
+                <button class="bg-white border border-gray-200 px-3 py-1.5 rounded-lg text-sm" onclick="api('/api/v1/service-duration/export')">
+                    <i class="fa fa-download mr-1"></i>批量导出
+                </button>
+                <button class="bg-white border border-gray-200 px-3 py-1.5 rounded-lg text-sm" onclick="api('/api/v1/service-duration/config')">
+                    <i class="fa fa-cog mr-1"></i>规则配置
+                </button>
+            </div>
+        </div>
+
+        <!-- 核心指标统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">今日服务总时长(分钟)</p>
+                        <h3 class="text-2xl font-bold mt-1">3268</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <i class="fa fa-clock-o"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">平均服务时长(分钟)</p>
+                        <h3 class="text-2xl font-bold mt-1 text-primary">52</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <i class="fa fa-line-chart"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">时长合规率</p>
+                        <h3 class="text-2xl font-bold mt-1 text-success">94.6%</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center text-success">
+                        <i class="fa fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">超时未签到工单</p>
+                        <h3 class="text-2xl font-bold mt-1 text-warning">12</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center text-warning">
+                        <i class="fa fa-hourglass-half"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">时长不足异常工单</p>
+                        <h3 class="text-2xl font-bold mt-1 text-danger">8</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-danger/10 flex items-center justify-center text-danger">
+                        <i class="fa fa-exclamation-circle"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 card-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">异常中断服务</p>
+                        <h3 class="text-2xl font-bold mt-1 text-orange">5</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-orange/10 flex items-center justify-center text-orange">
+                        <i class="fa fa-times-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 高级筛选区域 -->
+        <div class="bg-white rounded-xl p-5 card-shadow mb-6">
+            <h3 class="font-medium mb-4">多维度高级筛选</h3>
+            <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                <input type="text" placeholder="单号/老人姓名/护理员/服务地址" 
+                class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+
+                <select class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <option>全部合规状态</option>
+                    <option>正常合规</option>
+                    <option>超时未签到</option>
+                    <option>时长不足</option>
+                    <option>异常中断</option>
+                    <option>已归档</option>
+                </select>
+
+                <select class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <option>全部服务类型</option>
+                    <option>助餐服务</option>
+                    <option>助浴服务</option>
+                    <option>助洁服务</option>
+                    <option>康复护理</option>
+                </select>
+
+                <select class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <option>时长区间</option>
+                    <option>30分钟以下</option>
+                    <option>30-60分钟</option>
+                    <option>60分钟以上</option>
+                </select>
+
+                <select class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <option>时间范围</option>
+                    <option>今日</option>
+                    <option>近7天</option>
+                    <option>近30天</option>
+                    <option>自定义时间</option>
+                </select>
+
+                <select class="border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-primary">
+                    <option>是否触发预警</option>
+                    <option>全部</option>
+                    <option>已触发预警</option>
+                    <option>未触发预警</option>
+                </select>
+
+                <button class="bg-primary text-white rounded-lg px-4 py-2 hover:bg-primary/90" onclick="api('/api/v1/service-duration/list')">
+                    <i class="fa fa-search mr-1"></i>筛选查询
+                </button>
+            </div>
+        </div>
+
+        <!-- 服务时长全量列表 -->
+        <div class="bg-white rounded-xl p-5 card-shadow mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold">服务时长全量列表</h2>
+                <div class="flex gap-2">
+                    <button class="btn-sm border border-gray-200" onclick="api('/api/v1/service-duration/abnormal/list')">
+                        仅查看异常工单
+                    </button>
+                    <button class="btn-sm border border-gray-200" onclick="batchMarkAbnormal()">
+                        批量标记异常
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-3 px-2"><input type="checkbox" id="checkAll"></th>
+                            <th class="text-left py-3 px-2">服务单号</th>
+                            <th class="text-left py-3 px-2">老人信息</th>
+                            <th class="text-left py-3 px-2">护理员</th>
+                            <th class="text-left py-3 px-2">服务类型</th>
+                            <th class="text-left py-3 px-2">预约时间</th>
+                            <th class="text-left py-3 px-2">签到/签退</th>
+                            <th class="text-left py-3 px-2">计划时长</th>
+                            <th class="text-left py-3 px-2">实际时长</th>
+                            <th class="text-left py-3 px-2">时长偏差</th>
+                            <th class="text-left py-3 px-2">合规状态</th>
+                            <th class="text-left py-3 px-2">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-2"><input type="checkbox"></td>
+                            <td class="py-3 px-2">FSD20260429001</td>
+                            <td class="py-3 px-2">张桂英 78岁</td>
+                            <td class="py-3 px-2">李红梅</td>
+                            <td class="py-3 px-2">助浴服务</td>
+                            <td class="py-3 px-2">08:00-10:00</td>
+                            <td class="py-3 px-2">08:02 / 08:55</td>
+                            <td class="py-3 px-2">60分钟</td>
+                            <td class="py-3 px-2">53分钟</td>
+                            <td class="py-3 px-2">-7分钟</td>
+                            <td class="py-3 px-2"><span class="tag bg-success/10 text-success">正常合规</span></td>
+                            <td class="py-3 px-2">
+                                <button class="btn-sm text-primary mr-1" onclick="api('/api/v1/service-duration/detail/1001')">详情</button>
+                                <button class="btn-sm text-info mr-1" onclick="api('/api/v1/service-duration/trace/1001')">轨迹回放</button>
+                                <button class="btn-sm text-warning">处理备注</button>
+                            </td>
+                        </tr>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-2"><input type="checkbox"></td>
+                            <td class="py-3 px-2">FSD20260429002</td>
+                            <td class="py-3 px-2">王建国 82岁</td>
+                            <td class="py-3 px-2">张伟</td>
+                            <td class="py-3 px-2">助洁服务</td>
+                            <td class="py-3 px-2">09:00-11:00</td>
+                            <td class="py-3 px-2">09:20 / 09:45</td>
+                            <td class="py-3 px-2">60分钟</td>
+                            <td class="py-3 px-2">25分钟</td>
+                            <td class="py-3 px-2">-35分钟</td>
+                            <td class="py-3 px-2"><span class="tag bg-danger/10 text-danger">时长不足</span></td>
+                            <td class="py-3 px-2">
+                                <button class="btn-sm text-primary mr-1">详情</button>
+                                <button class="btn-sm text-danger mr-1" onclick="api('/api/v1/service-duration/abnormal/handle/1002')">异常处理</button>
+                                <button class="btn-sm text-orange">下发整改</button>
+                            </td>
+                        </tr>
+                        <tr class="border-b border-gray-100">
+                            <td class="py-3 px-2"><input type="checkbox"></td>
+                            <td class="py-3 px-2">FSD20260429003</td>
+                            <td class="py-3 px-2">刘芳 75岁</td>
+                            <td class="py-3 px-2">陈丽</td>
+                            <td class="py-3 px-2">康复护理</td>
+                            <td class="py-3 px-2">14:00-16:00</td>
+                            <td class="py-3 px-2">14:18 / --</td>
+                            <td class="py-3 px-2">60分钟</td>
+                            <td class="py-3 px-2">--</td>
+                            <td class="py-3 px-2">未签退</td>
+                            <td class="py-3 px-2"><span class="tag bg-warning/10 text-warning">超时未签到</span></td>
+                            <td class="py-3 px-2">
+                                <button class="btn-sm text-primary mr-1">详情</button>
+                                <button class="btn-sm text-warning">督办提醒</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="flex justify-between mt-4 text-sm">
+                    <p>共 156 条数据 | 当前筛选 48 条</p>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1 border rounded">上一页</button>
+                        <button class="px-3 py-1 border bg-primary text-white">1</button>
+                        <button class="px-3 py-1 border">2</button>
+                        <button class="px-3 py-1 border">3</button>
+                        <button class="px-3 py-1 border">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<script>
+// 子菜单展开收起
+function toggleSubmenu(el) {
+    const submenu = el.nextElementSibling;
+    const arrow = el.querySelector('.menu-arrow');
+    submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
+    arrow.classList.toggle('open');
+}
+
+// 顶部时间更新
+function updateTime() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hour = String(now.getHours()).padStart(2, '0');
+    const minute = String(now.getMinutes()).padStart(2, '0');
+    const second = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('currentTime').innerText = `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+}
+updateTime();
+setInterval(updateTime, 1000);
+
+// ===================== 后端接口统一预留 全部按你要求的接口清单 =====================
+const baseApi = "/api/v1/service-duration";
+
+// 1.监管大屏接口
+function apiOverviewStatistics(){return baseApi + "/overview/statistics";}
+function apiOverviewTrend(){return baseApi + "/overview/trend";}
+function apiOverviewTypeCompare(){return baseApi + "/overview/type-comparison";}
+function apiOverviewNurseRank(){return baseApi + "/overview/nurse-rank";}
+function apiOverviewAlertList(){return baseApi + "/overview/alert-list";}
+
+// 2.列表&异常接口
+function apiList(){return baseApi + "/list";}
+function apiAbnormalList(){return baseApi + "/abnormal/list";}
+
+// 3.详情&轨迹接口
+function apiDetail(id){return baseApi + "/detail/"+id;}
+function apiTrace(id){return baseApi + "/trace/"+id;}
+function apiSignLocation(id){return baseApi + "/sign-location/"+id;}
+
+// 4.护理员考核接口
+function apiNurseStatistics(){return baseApi + "/nurse/statistics";}
+function apiNurseRank(){return baseApi + "/nurse/rank";}
+function apiNurseAlert(id){return baseApi + "/nurse/alert/"+id;}
+
+// 5.家属端接口
+function apiFamilyList(elderlyId){return baseApi + "/family/list/"+elderlyId;}
+function apiFamilyFeedback(serviceId){return baseApi + "/family/feedback/"+serviceId;}
+
+// 6.后台操作&导出
+function apiAbnormalHandle(id){return baseApi + "/abnormal/handle/"+id;}
+function apiExport(){return baseApi + "/export";}
+
+// 7.系统配置
+function apiGetConfig(){return baseApi + "/config";}
+function apiUpdateConfig(){return baseApi + "/config/update";}
+
+// 统一接口调用弹窗 前端可直接对接后端
+function api(url){
+    alert("前端请求后端接口：\n" + url + "\n已预留鉴权、参数接收、返回值处理位置，可直接对接开发");
+}
+
+// 批量操作方法
+function batchMarkAbnormal(){
+    alert("批量选中工单，调用接口："+baseApi+"/abnormal/batch-mark");
+}
+</script>
+
+</body>
+</html>
